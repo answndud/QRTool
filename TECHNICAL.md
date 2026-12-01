@@ -93,20 +93,20 @@ const ENCODING_MODES = {
 
 ### 2.1 라이브러리와 로딩
 
-생성에는 [qrcodejs 1.0.0](https://github.com/davidshimjs/qrcodejs)(`new QRCode(el, options)` API)을 사용합니다. 스캔 라이브러리와 함께 `defer`로 로드하므로 렌더링을 막지 않습니다.
+생성에는 [qrcode-generator 1.4.4](https://github.com/kazuhikoarase/qrcode-generator)(`qrcode(typeNumber, ecLevel)` API)를 사용합니다. 이전에 쓰던 qrcodejs 1.0.0은 한글 등 멀티바이트 문자 뒤에 ASCII가 오면 UTF-8 바이트를 잘못 만들어 QR이 깨지는 버그가 있어 교체했습니다. 스캔 라이브러리와 함께 `defer`로 로드하므로 렌더링을 막지 않습니다.
 
 ```html
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-..." crossorigin="anonymous"></script>
 <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 ```
 
-CDN 로드에 실패하면(`typeof QRCode === 'undefined'`) 생성 버튼을 눌렀을 때 오류 토스트를 보여 주고, 나머지 기능은 계속 동작합니다.
+CDN 로드에 실패하면(`typeof qrcode === 'undefined'`) 생성 버튼을 눌렀을 때 오류 토스트를 보여 주고, 나머지 기능은 계속 동작합니다.
 
 ### 2.2 생성 흐름
 
 1. `buildQRPayload(type, fields)`가 데이터 유형별로 필수 값을 검사하고 `{ data }` 또는 `{ error }`를 돌려줍니다.
-2. 생성 시점의 크기, 전경/배경 색, 오류 복원 수준(L/M/Q/H, 기본 M)을 읽어 `new QRCode(...)`로 캔버스를 그립니다.
-3. qrcodejs 내부 모델(`_oQRCode.getModuleCount()`, `isDark(r, c)`)에서 모듈 행렬을 읽어 `generatedQR = { matrix, size, color, bgColor }` 스냅샷으로 저장합니다.
+2. 생성 시점의 크기, 전경/배경 색, 오류 복원 수준(L/M/Q/H, 기본 M)을 읽고, `qrcode.stringToBytesFuncs['UTF-8']`로 UTF-8 인코딩한 뒤 `qrcode(0, level)`(가장 작은 버전 자동 선택)로 모델을 만듭니다.
+3. 모델의 `getModuleCount()`, `isDark(r, c)`로 모듈 행렬을 읽어 `generatedQR = { matrix, size, color, bgColor }` 스냅샷으로 저장하고, 이 행렬로 미리보기 캔버스(4모듈 여백 포함)를 직접 그립니다.
 
 생성 후 색상이나 크기를 바꿔도 다운로드 결과는 스냅샷 기준이라 미리보기와 같습니다. 데이터 유형을 바꾸면 미리보기와 스냅샷을 비웁니다. 데이터가 선택한 오류 복원 수준의 용량을 넘으면 오류 토스트를 보여 줍니다.
 
@@ -125,7 +125,7 @@ function buildSvg(matrix, { size, color, bgColor }) {
 
 ### 2.4 PNG 다운로드
 
-qrcodejs가 그린 캔버스를 `canvas.toBlob()`으로 저장합니다. PNG에는 여백이 없으므로, 인쇄할 때는 주변에 여백을 두거나 SVG를 쓰는 편이 좋습니다.
+미리보기 캔버스를 `canvas.toBlob()`으로 저장합니다. SVG와 같은 4모듈 여백(quiet zone)이 포함됩니다.
 
 다운로드는 공통 `downloadBlob()`이 처리합니다. 일부 브라우저에서 다운로드가 취소되지 않도록 object URL은 클릭 직후가 아니라 30초 뒤에 해제합니다.
 
@@ -286,7 +286,7 @@ mailto:a%2Bb@example.com?subject=%EB%AC%B8%EC%9D%98&body=line1%0D%0Aline2
 ## 참고 자료
 
 1. **ISO/IEC 18004** - QR Code 국제 표준
-2. **qrcodejs** - https://github.com/davidshimjs/qrcodejs
+2. **qrcode-generator** - https://github.com/kazuhikoarase/qrcode-generator
 3. **html5-qrcode** - https://github.com/mebjas/html5-qrcode
 4. **RFC 6350** - vCard 형식
 5. **RFC 6068** - mailto URI 스키마

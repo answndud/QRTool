@@ -114,7 +114,7 @@ mailto:email@example.com?subject=%EC%A0%9C%EB%AA%A9&body=%EB%B3%B8%EB%AC%B8
 | 분류 | 기술 |
 |------|------|
 | **프론트엔드** | HTML5, CSS3, Vanilla JavaScript |
-| **QR 생성** | qrcodejs 1.0.0 |
+| **QR 생성** | qrcode-generator 1.4.4 (UTF-8) |
 | **QR 스캔** | html5-qrcode |
 | **폰트** | 시스템 UI 폰트, JetBrains Mono (결과/히스토리 표시) |
 | **배포** | GitHub Pages |
@@ -153,7 +153,7 @@ MIT License - 자유롭게 사용, 수정, 배포 가능합니다.
 
 ## 🔗 관련 링크
 
-- [qrcodejs](https://github.com/davidshimjs/qrcodejs)
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)
 - [html5-qrcode](https://github.com/mebjas/html5-qrcode)
 - [QR Code - Wikipedia](https://en.wikipedia.org/wiki/QR_code)
 

@@ -12,8 +12,7 @@
 4. [QR 코드 스캔](#4-qr-코드-스캔)
 5. [URL 안전 검사](#5-url-안전-검사)
 6. [히스토리 관리](#6-히스토리-관리)
-7. [성능 최적화](#7-성능-최적화)
-8. [보안 고려사항](#8-보안-고려사항)
+7. [보안 고려사항](#7-보안-고려사항)
 
 ---
 
@@ -92,851 +91,169 @@ const ENCODING_MODES = {
 
 ## 2. QR 코드 생성
 
-### 2.1 qrcode.js 라이브러리
+### 2.1 라이브러리와 로딩
+
+생성에는 [qrcodejs 1.0.0](https://github.com/davidshimjs/qrcodejs)(`new QRCode(el, options)` API)을 사용합니다. 스캔 라이브러리와 함께 `defer`로 로드하므로 렌더링을 막지 않습니다.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 ```
 
-### 2.2 Canvas 렌더링
+CDN 로드에 실패하면(`typeof QRCode === 'undefined'`) 생성 버튼을 눌렀을 때 오류 토스트를 보여 주고, 나머지 기능은 계속 동작합니다.
+
+### 2.2 생성 흐름
+
+1. `buildQRPayload(type, fields)`가 데이터 유형별로 필수 값을 검사하고 `{ data }` 또는 `{ error }`를 돌려줍니다.
+2. 생성 시점의 크기, 전경/배경 색, 오류 복원 수준(L/M/Q/H, 기본 M)을 읽어 `new QRCode(...)`로 캔버스를 그립니다.
+3. qrcodejs 내부 모델(`_oQRCode.getModuleCount()`, `isDark(r, c)`)에서 모듈 행렬을 읽어 `generatedQR = { matrix, size, color, bgColor }` 스냅샷으로 저장합니다.
+
+생성 후 색상이나 크기를 바꿔도 다운로드 결과는 스냅샷 기준이라 미리보기와 같습니다. 데이터 유형을 바꾸면 미리보기와 스냅샷을 비웁니다. 데이터가 선택한 오류 복원 수준의 용량을 넘으면 오류 토스트를 보여 줍니다.
+
+### 2.3 SVG 다운로드
+
+SVG는 캔버스 픽셀을 샘플링하지 않고 모듈 행렬에서 직접 만듭니다. 사방에 4모듈의 여백(quiet zone)을 두고, 어두운 모듈 하나를 `M{x} {y}h1v1h-1z` 경로 조각 하나로 그립니다.
 
 ```javascript
-/**
- * QR 코드를 Canvas에 렌더링
- */
-async function generateQRToCanvas(data, options) {
-    const canvas = document.createElement('canvas');
-    
-    await QRCode.toCanvas(canvas, data, {
-        width: options.size || 256,
-        margin: options.margin || 2,
-        color: {
-            dark: options.foreground || '#000000',
-            light: options.background || '#ffffff'
-        },
-        errorCorrectionLevel: options.errorCorrection || 'M'
-    });
-    
-    return canvas;
-}
-
-// 사용 예시
-const canvas = await generateQRToCanvas('https://example.com', {
-    size: 300,
-    foreground: '#8b5cf6',
-    background: '#ffffff'
-});
-```
-
-### 2.3 SVG 생성
-
-```javascript
-/**
- * QR 코드를 SVG 문자열로 생성
- */
-async function generateQRToSVG(data, options) {
-    const svgString = await QRCode.toString(data, {
-        type: 'svg',
-        width: options.size || 256,
-        margin: options.margin || 2,
-        color: {
-            dark: options.foreground || '#000000',
-            light: options.background || '#ffffff'
-        }
-    });
-    
-    return svgString;
-}
-
-// SVG 다운로드
-function downloadSVG(svgString, filename) {
-    const blob = new Blob([svgString], { type: 'image/svg+xml' });
-    const url = URL.createObjectURL(blob);
-    
-    const link = document.createElement('a');
-    link.download = filename;
-    link.href = url;
-    link.click();
-    
-    URL.revokeObjectURL(url);
+function buildSvg(matrix, { size, color, bgColor }) {
+    const quiet = 4;
+    const dim = matrix.length + quiet * 2;
+    // <svg width=size height=size viewBox="0 0 dim dim" shape-rendering="crispEdges">
+    //   <rect fill=bgColor/> <path d=... fill=color/>
 }
 ```
 
 ### 2.4 PNG 다운로드
 
-```javascript
-/**
- * Canvas를 PNG로 다운로드
- */
-function downloadPNG(canvas, filename) {
-    const dataUrl = canvas.toDataURL('image/png');
-    
-    const link = document.createElement('a');
-    link.download = filename;
-    link.href = dataUrl;
-    link.click();
-}
-```
+qrcodejs가 그린 캔버스를 `canvas.toBlob()`으로 저장합니다. PNG에는 여백이 없으므로, 인쇄할 때는 주변에 여백을 두거나 SVG를 쓰는 편이 좋습니다.
+
+다운로드는 공통 `downloadBlob()`이 처리합니다. 일부 브라우저에서 다운로드가 취소되지 않도록 object URL은 클릭 직후가 아니라 30초 뒤에 해제합니다.
 
 ---
 
 ## 3. 데이터 인코딩 형식
 
-### 3.1 vCard (연락처)
+모든 빌더는 DOM에 접근하지 않는 순수 함수이며, `index.html` 스크립트 안의 `PURE-START`/`PURE-END` 구간에 모여 있습니다.
 
-```javascript
-/**
- * vCard 3.0 형식 생성
- */
-function createVCard(contact) {
-    return `BEGIN:VCARD
+### 3.1 텍스트 / URL
+
+- 텍스트: 공백만 있는 입력은 거부하고, 입력한 그대로 인코딩합니다.
+- URL: `scheme://`이 없으면 `https://`를 붙입니다(`example.com` → `https://example.com`). `new URL()`로 파싱되는 http/https 주소만 허용합니다.
+
+### 3.2 vCard (연락처)
+
+이름은 필수이고 전화번호, 이메일, 조직은 값이 있을 때만 넣습니다. 줄바꿈은 CRLF이고, 값 안의 `\` `,` `;`와 줄바꿈은 RFC 6350 규칙대로 이스케이프합니다. `N:`은 구조화 필드입니다. 이름에 공백이 있으면 마지막 단어를 성으로 쓰고(`John Smith` → `N:Smith;John;;;`), 공백이 없으면 이름 전체를 성 자리에 넣습니다(`홍길동` → `N:홍길동;;;;`).
+
+```
+BEGIN:VCARD
 VERSION:3.0
-N:${contact.lastName};${contact.firstName}
-FN:${contact.fullName}
-TEL;TYPE=CELL:${contact.phone}
-EMAIL:${contact.email}
-ORG:${contact.organization}
-TITLE:${contact.title}
-ADR:;;${contact.address}
-URL:${contact.website}
-NOTE:${contact.note}
-END:VCARD`;
-}
-
-// 사용 예시
-const vcard = createVCard({
-    fullName: '홍길동',
-    phone: '010-1234-5678',
-    email: 'hong@example.com',
-    organization: '회사명'
-});
+N:홍길동;;;;
+FN:홍길동
+TEL:010-1234-5678
+EMAIL:hong@example.com
+ORG:회사명
+END:VCARD
 ```
 
-### 3.2 WiFi 연결 정보
+### 3.3 WiFi
 
-```javascript
-/**
- * WiFi QR 코드 형식
- * WIFI:T:<auth>;S:<ssid>;P:<password>;H:<hidden>;;
- */
-function createWiFiString(config) {
-    const parts = [
-        `T:${config.authType}`,      // WPA, WEP, nopass
-        `S:${escapeSpecialChars(config.ssid)}`,
-        `P:${escapeSpecialChars(config.password)}`
-    ];
-    
-    if (config.hidden) {
-        parts.push('H:true');
-    }
-    
-    return `WIFI:${parts.join(';')};;`;
-}
-
-function escapeSpecialChars(str) {
-    // 특수 문자 이스케이프: \ ; , " :
-    return str.replace(/([\\;,":"])/g, '\\$1');
-}
-
-// 사용 예시
-const wifi = createWiFiString({
-    authType: 'WPA',
-    ssid: 'MyNetwork',
-    password: 'password123',
-    hidden: false
-});
-// 결과: "WIFI:T:WPA;S:MyNetwork;P:password123;;"
+```
+WIFI:T:<WPA|WEP|nopass>;S:<ssid>;P:<password>;;
 ```
 
-### 3.3 이메일 (mailto)
+SSID와 비밀번호 안의 `\ ; , : "`는 앞에 `\`를 붙여 이스케이프합니다. 보안 유형이 `nopass`이면 `P:` 필드를 넣지 않습니다. SSID는 필수이고, WPA/WEP에서는 비밀번호도 필수입니다. 숨김 네트워크(`H:true`)는 지원하지 않습니다.
 
-```javascript
-/**
- * mailto URI 생성
- */
-function createMailtoURI(email) {
-    const params = new URLSearchParams();
-    
-    if (email.subject) {
-        params.set('subject', email.subject);
-    }
-    if (email.body) {
-        params.set('body', email.body);
-    }
-    if (email.cc) {
-        params.set('cc', email.cc);
-    }
-    if (email.bcc) {
-        params.set('bcc', email.bcc);
-    }
-    
-    const queryString = params.toString();
-    return `mailto:${email.to}${queryString ? '?' + queryString : ''}`;
-}
+### 3.4 이메일 (mailto)
 
-// 사용 예시
-const mailto = createMailtoURI({
-    to: 'contact@example.com',
-    subject: '문의사항',
-    body: '안녕하세요'
-});
-// 결과: "mailto:contact@example.com?subject=%EB%AC%B8%EC%9D%98%EC%82%AC%ED%95%AD&body=%EC%95%88%EB%85%95%ED%95%98%EC%84%B8%EC%9A%94"
+받는 사람은 필수이며 `x@y` 형식인지 확인합니다. 주소는 `encodeURIComponent`로 인코딩하되 `@`는 그대로 두고, 제목과 본문은 값이 있을 때만 `encodeURIComponent`로 넣습니다. 본문의 줄바꿈은 RFC 6068에 따라 `%0D%0A`로 바꿉니다.
+
 ```
-
-### 3.4 전화번호
-
-```javascript
-/**
- * 전화번호 URI
- */
-function createTelURI(phoneNumber) {
-    // 숫자와 +만 남기기
-    const cleaned = phoneNumber.replace(/[^\d+]/g, '');
-    return `tel:${cleaned}`;
-}
-
-// 사용 예시: "tel:+821012345678"
-```
-
-### 3.5 SMS
-
-```javascript
-/**
- * SMS URI
- */
-function createSMSURI(phone, message) {
-    const uri = `sms:${phone}`;
-    if (message) {
-        // iOS: &body=  /  Android: ?body=
-        return `${uri}?body=${encodeURIComponent(message)}`;
-    }
-    return uri;
-}
+mailto:a%2Bb@example.com?subject=%EB%AC%B8%EC%9D%98&body=line1%0D%0Aline2
 ```
 
 ---
 
 ## 4. QR 코드 스캔
 
-### 4.1 html5-qrcode 라이브러리
+### 4.1 html5-qrcode 설정
 
-```html
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-```
+`new Html5Qrcode('reader').start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 250 } }, onScanSuccess, () => {})`로 후면 카메라를 우선 사용합니다. 카메라를 고르거나 전환하는 UI는 없습니다.
 
-### 4.2 카메라 초기화
+### 4.2 상태 관리
 
-```javascript
-/**
- * QR 스캐너 초기화 및 시작
- */
-async function initScanner(elementId, onSuccess, onError) {
-    const html5QrCode = new Html5Qrcode(elementId);
-    
-    const config = {
-        fps: 10,                    // 초당 프레임 수
-        qrbox: { 
-            width: 250, 
-            height: 250 
-        },
-        aspectRatio: 1.0,           // 정사각형
-        disableFlip: false,         // 전면 카메라 미러링
-        experimentalFeatures: {
-            useBarCodeDetectorIfSupported: true  // 네이티브 API 사용
-        }
-    };
-    
-    try {
-        await html5QrCode.start(
-            { facingMode: "environment" },  // 후면 카메라
-            config,
-            onSuccess,
-            onError
-        );
-        return html5QrCode;
-    } catch (error) {
-        console.error('카메라 접근 실패:', error);
-        throw error;
-    }
-}
-```
+스캐너 상태는 `idle → starting → scanning → stopping → idle` 순서로 바뀝니다.
 
-### 4.3 카메라 권한 처리
+- 시작 버튼은 클릭 즉시 비활성화되므로, 여러 번 눌러도 스캐너 인스턴스와 카메라 스트림은 하나만 생깁니다.
+- `starting` 중에 중지를 요청하면(중지 버튼, 생성 탭으로 전환, 페이지 숨김) 플래그만 세워 두었다가 `start()`가 끝나는 즉시 카메라를 끕니다.
+- `visibilitychange`(hidden)나 `pagehide`가 발생해도 카메라를 끕니다.
+- `stop()`이 실패하면 오류 토스트를 보여 주고 상태를 초기화합니다.
 
-```javascript
-/**
- * 카메라 권한 상태 확인
- */
-async function checkCameraPermission() {
-    try {
-        const result = await navigator.permissions.query({ name: 'camera' });
-        return result.state;  // 'granted', 'denied', 'prompt'
-    } catch (error) {
-        // permissions API 미지원
-        return 'unknown';
-    }
-}
+### 4.3 오류 메시지
 
-/**
- * 카메라 권한 요청
- */
-async function requestCameraPermission() {
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ 
-            video: { facingMode: 'environment' } 
-        });
-        
-        // 권한 획득 후 스트림 종료
-        stream.getTracks().forEach(track => track.stop());
-        return true;
-    } catch (error) {
-        if (error.name === 'NotAllowedError') {
-            console.log('카메라 권한이 거부되었습니다');
-        } else if (error.name === 'NotFoundError') {
-            console.log('카메라를 찾을 수 없습니다');
-        }
-        return false;
-    }
-}
-```
+`describeCameraError()`가 오류 이름이나 메시지에 따라 안내 문구를 고릅니다.
 
-### 4.4 스캔 결과 처리
+| 원인 | 안내 |
+|------|------|
+| `NotAllowedError` | 권한 거부 |
+| `NotFoundError` / `OverconstrainedError` | 카메라 없음 |
+| `NotReadableError` | 다른 앱이 사용 중 |
+| 보안 컨텍스트 아님 | HTTPS 필요 |
+| 라이브러리 미로드 | 네트워크 확인 후 새로고침 |
 
-```javascript
-/**
- * 스캔 성공 콜백
- */
-function onScanSuccess(decodedText, decodedResult) {
-    // 진동 피드백
-    if (navigator.vibrate) {
-        navigator.vibrate(200);
-    }
-    
-    // 데이터 유형 감지
-    const contentType = detectContentType(decodedText);
-    
-    // 결과 표시
-    displayResult({
-        content: decodedText,
-        type: contentType,
-        format: decodedResult.result.format.formatName,
-        timestamp: new Date()
-    });
-}
+### 4.4 결과 처리
 
-/**
- * 콘텐츠 유형 감지
- */
-function detectContentType(text) {
-    const patterns = {
-        url: /^https?:\/\//i,
-        email: /^mailto:/i,
-        phone: /^tel:/i,
-        sms: /^sms:/i,
-        wifi: /^WIFI:/i,
-        vcard: /^BEGIN:VCARD/i,
-        geo: /^geo:/i
-    };
-    
-    for (const [type, pattern] of Object.entries(patterns)) {
-        if (pattern.test(text)) {
-            return type;
-        }
-    }
-    
-    // URL 패턴 (프로토콜 없는 경우)
-    if (/^[\w-]+\.[\w.-]+/.test(text)) {
-        return 'url';
-    }
-    
-    return 'text';
-}
-```
+라이브러리는 같은 코드를 매 프레임(약 10fps) 보고합니다. 앱은 첫 결과 하나만 처리하고 스캔을 멈추므로, 진동이나 토스트가 반복되지 않습니다. 결과는 화면에 표시하고 히스토리에 자동 저장합니다(6장 참고).
 
-### 4.5 카메라 전환
-
-```javascript
-/**
- * 전면/후면 카메라 전환
- */
-async function switchCamera(html5QrCode, currentFacingMode) {
-    await html5QrCode.stop();
-    
-    const newFacingMode = currentFacingMode === 'environment' 
-        ? 'user' 
-        : 'environment';
-    
-    await html5QrCode.start(
-        { facingMode: newFacingMode },
-        config,
-        onSuccess,
-        onError
-    );
-    
-    return newFacingMode;
-}
-```
+`detectContentType()`은 `http(s)://` 링크를 `url`로, `BEGIN:VCARD`, `WIFI:`, `mailto:`, `tel:`로 시작하는 값을 각각 해당 유형으로 분류하고, 나머지는 `text`로 처리합니다. 생성 탭에서는 `tel:` 유형을 만들 수 없고, 스캔 결과 분류에만 쓰입니다.
 
 ---
 
 ## 5. URL 안전 검사
 
-### 5.1 검사 알고리즘
+`checkUrlSafety(url)`은 `{ level: 'safe' | 'warning' | 'danger', title, details[] }`를 돌려주는 단순한 휴리스틱입니다. 평판 DB나 네트워크 조회는 쓰지 않습니다.
 
-```javascript
-/**
- * URL 안전성 검사
- */
-function checkUrlSafety(urlString) {
-    const result = {
-        level: 'safe',      // 'safe', 'warning', 'danger'
-        score: 100,
-        issues: [],
-        details: []
-    };
-    
-    try {
-        const url = new URL(urlString);
-        
-        // 1. 프로토콜 검사
-        if (url.protocol === 'http:') {
-            result.issues.push({
-                type: 'protocol',
-                severity: 'warning',
-                message: 'HTTPS가 아닌 HTTP 사용'
-            });
-            result.score -= 20;
-        }
-        
-        // 2. 단축 URL 검사
-        const shorteners = [
-            'bit.ly', 'tinyurl.com', 't.co', 'goo.gl',
-            'ow.ly', 'is.gd', 'buff.ly', 'adf.ly'
-        ];
-        if (shorteners.includes(url.hostname)) {
-            result.issues.push({
-                type: 'shortener',
-                severity: 'warning',
-                message: '단축 URL 서비스 사용 - 실제 목적지 확인 불가'
-            });
-            result.score -= 15;
-        }
-        
-        // 3. IP 주소 직접 사용
-        const ipPattern = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
-        if (ipPattern.test(url.hostname)) {
-            result.issues.push({
-                type: 'ip-address',
-                severity: 'warning',
-                message: 'IP 주소 직접 사용 - 피싱 가능성'
-            });
-            result.score -= 25;
-        }
-        
-        // 4. 의심스러운 키워드
-        const suspiciousKeywords = [
-            'login', 'signin', 'account', 'password',
-            'verify', 'secure', 'update', 'confirm',
-            'bank', 'paypal', 'wallet'
-        ];
-        const urlLower = urlString.toLowerCase();
-        suspiciousKeywords.forEach(keyword => {
-            if (urlLower.includes(keyword)) {
-                result.issues.push({
-                    type: 'keyword',
-                    severity: 'warning',
-                    message: `민감한 키워드 "${keyword}" 포함`
-                });
-                result.score -= 10;
-            }
-        });
-        
-        // 5. @ 문자 (피싱 기법)
-        if (url.username || urlString.includes('@')) {
-            result.issues.push({
-                type: 'at-symbol',
-                severity: 'danger',
-                message: '@ 문자 포함 - 피싱 기법 의심'
-            });
-            result.score -= 30;
-        }
-        
-        // 6. 위험 TLD
-        const dangerousTlds = ['.tk', '.ml', '.ga', '.cf', '.gq', '.xyz'];
-        if (dangerousTlds.some(tld => url.hostname.endsWith(tld))) {
-            result.issues.push({
-                type: 'dangerous-tld',
-                severity: 'danger',
-                message: '스팸에 자주 사용되는 도메인'
-            });
-            result.score -= 35;
-        }
-        
-        // 7. URL 길이
-        if (urlString.length > 200) {
-            result.issues.push({
-                type: 'long-url',
-                severity: 'warning',
-                message: '비정상적으로 긴 URL'
-            });
-            result.score -= 10;
-        }
-        
-        // 8. 서브도메인 과다
-        const subdomains = url.hostname.split('.');
-        if (subdomains.length > 4) {
-            result.issues.push({
-                type: 'many-subdomains',
-                severity: 'warning',
-                message: '과도한 서브도메인 사용'
-            });
-            result.score -= 15;
-        }
-        
-    } catch (e) {
-        result.level = 'danger';
-        result.score = 0;
-        result.issues.push({
-            type: 'invalid',
-            severity: 'danger',
-            message: '잘못된 URL 형식'
-        });
-    }
-    
-    // 최종 레벨 결정
-    if (result.score >= 80) {
-        result.level = 'safe';
-    } else if (result.score >= 50) {
-        result.level = 'warning';
-    } else {
-        result.level = 'danger';
-    }
-    
-    return result;
-}
-```
+| 검사 | 기준 | 결과 |
+|------|------|------|
+| 프로토콜 | `http:` | 주의 |
+| 단축 URL | 호스트가 `bit.ly`, `tinyurl.com`, `t.co`, `goo.gl`과 같거나 그 하위 도메인(`*.t.co`) | 주의 |
+| IP 주소 | 호스트 자체가 IPv4 주소이거나 `[IPv6]` | 주의 |
+| 민감 키워드 | 호스트 또는 경로에 `login`, `signin`, `account`, `password`, `bank` 포함(쿼리는 제외) | 주의 |
+| 사용자 정보 | `user@host` 형태(`urlObj.username`/`password`) | 주의 |
+| 길이 | 200자 초과 | 주의 |
+| 위험 TLD | `.tk`, `.ml`, `.ga`, `.cf`, `.gq` | 위험 |
+| 파싱 실패 / http(s) 외 프로토콜 | | 위험 |
 
-### 5.2 호모그래프 공격 감지
+모든 검사를 호스트명 기준으로 하므로, `microsoft.com`처럼 이름에 `t.co`가 들어가는 도메인이나 경로·쿼리에 들어 있는 IP·`@`는 경고 대상이 아닙니다. 유니코드 유사 문자(호모그래프) 검사는 하지 않습니다.
 
-```javascript
-/**
- * 호모그래프 공격 감지 (유사 문자 사용)
- * 예: gооgle.com (키릴 문자 'о' 사용)
- */
-function detectHomographAttack(domain) {
-    // 비 ASCII 문자 포함 확인
-    const hasNonAscii = /[^\x00-\x7F]/.test(domain);
-    
-    if (hasNonAscii) {
-        // 퓨니코드 변환
-        const punycode = domain.split('.').map(part => {
-            try {
-                return punycode.toASCII(part);
-            } catch {
-                return part;
-            }
-        }).join('.');
-        
-        return {
-            suspicious: true,
-            original: domain,
-            punycode: punycode,
-            message: '유니코드 도메인 - 피싱 가능성'
-        };
-    }
-    
-    return { suspicious: false };
-}
-```
+"URL 열기"는 http/https 결과에만 표시되며, `window.open(url, '_blank', 'noopener,noreferrer')`로 엽니다. 결과가 `danger`이면 열기 전에 확인 창을 띄웁니다.
 
 ---
 
 ## 6. 히스토리 관리
 
-### 6.1 LocalStorage 저장
+### 6.1 저장
 
-```javascript
-/**
- * 스캔 히스토리 관리
- */
-const ScanHistory = {
-    KEY: 'qr-scan-history',
-    MAX_ITEMS: 50,
-    
-    getAll() {
-        const data = localStorage.getItem(this.KEY);
-        return data ? JSON.parse(data) : [];
-    },
-    
-    add(item) {
-        const history = this.getAll();
-        
-        const newItem = {
-            id: Date.now(),
-            content: item.content,
-            type: item.type,
-            timestamp: new Date().toISOString(),
-            metadata: item.metadata || {}
-        };
-        
-        history.unshift(newItem);
-        
-        // 최대 개수 제한
-        if (history.length > this.MAX_ITEMS) {
-            history.pop();
-        }
-        
-        localStorage.setItem(this.KEY, JSON.stringify(history));
-        return newItem;
-    },
-    
-    remove(id) {
-        const history = this.getAll().filter(item => item.id !== id);
-        localStorage.setItem(this.KEY, JSON.stringify(history));
-    },
-    
-    clear() {
-        localStorage.removeItem(this.KEY);
-    },
-    
-    search(query) {
-        const history = this.getAll();
-        const lowerQuery = query.toLowerCase();
-        return history.filter(item => 
-            item.content.toLowerCase().includes(lowerQuery)
-        );
-    }
-};
-```
+- 키: `localStorage['qr-scan-history']`. 형식은 `{ id, content, type, timestamp }` 배열이고 최대 50개까지 보관합니다.
+- 스캔에 성공하면 자동으로 저장합니다. 같은 내용이 이미 있으면 새로 추가하지 않고 맨 위로 옮깁니다(`addToHistory`).
+- 읽기는 `parseHistory()`가 맡습니다. JSON이 손상되었거나 배열이 아니면 빈 목록으로 시작하고, 앱은 정상적으로 뜹니다.
+- 쓰기는 try/catch로 감쌉니다. 저장소가 가득 찼거나 차단된 경우 오류 토스트를 보여 줍니다.
 
 ### 6.2 CSV 내보내기
 
-```javascript
-/**
- * 히스토리를 CSV로 내보내기
- */
-function exportToCSV(history) {
-    // BOM (Byte Order Mark) for Excel UTF-8 compatibility
-    const BOM = '\ufeff';
-    
-    // 헤더
-    const headers = ['ID', 'Type', 'Content', 'Timestamp'];
-    
-    // 데이터 행
-    const rows = history.map(item => [
-        item.id,
-        item.type,
-        `"${item.content.replace(/"/g, '""')}"`,  // 따옴표 이스케이프
-        item.timestamp
-    ]);
-    
-    // CSV 생성
-    const csv = [
-        headers.join(','),
-        ...rows.map(row => row.join(','))
-    ].join('\n');
-    
-    // 다운로드
-    const blob = new Blob([BOM + csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const filename = `qr-history-${new Date().toISOString().slice(0,10)}.csv`;
-    
-    downloadFile(url, filename);
-    URL.revokeObjectURL(url);
-}
-
-/**
- * 히스토리를 JSON으로 내보내기
- */
-function exportToJSON(history) {
-    const json = JSON.stringify(history, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const filename = `qr-history-${new Date().toISOString().slice(0,10)}.json`;
-    
-    downloadFile(url, filename);
-    URL.revokeObjectURL(url);
-}
-```
+열은 `Type,Content,Timestamp`입니다. Excel이 UTF-8로 읽도록 BOM을 붙이고, 줄 끝은 CRLF입니다. 모든 셀을 따옴표로 감싸고 `"`는 `""`로 이스케이프하며, 셀 안의 줄바꿈은 그대로 둡니다. 수식 주입을 막기 위해 `=`, `+`, `-`, `@`, 탭, CR로 시작하는 값 앞에는 `'`를 붙입니다.
 
 ---
 
-## 7. 성능 최적화
+## 7. 보안 고려사항
 
-### 7.1 스캔 성능
+- **XSS**: 스캔 결과는 `textContent`로 표시하고, 히스토리 목록은 `escapeHtml()`을 거쳐 렌더링합니다. 히스토리 버튼은 인라인 `onclick` 대신 이벤트 위임을 씁니다.
+- **링크 열기**: http/https만 허용하고 `noopener,noreferrer`로 엽니다. 위험 등급이면 확인 창을 띄웁니다.
+- **CSV**: 수식 주입 방지 접두사를 붙입니다(6.2).
+- **카메라**: 탭 전환, 페이지 숨김, 페이지 이탈 시 스트림을 끕니다(4.2).
 
-```javascript
-/**
- * 스캔 최적화 설정
- */
-const scannerConfig = {
-    fps: 10,                        // 높을수록 빠르지만 CPU 사용량 증가
-    qrbox: { width: 250, height: 250 },  // 스캔 영역 제한
-    aspectRatio: 1.0,
-    
-    // 네이티브 바코드 API 사용 (지원 시)
-    experimentalFeatures: {
-        useBarCodeDetectorIfSupported: true
-    },
-    
-    // 비디오 제약 조건
-    videoConstraints: {
-        facingMode: 'environment',
-        width: { ideal: 1280 },
-        height: { ideal: 720 }
-    }
-};
-```
+### 테스트
 
-### 7.2 메모리 관리
-
-```javascript
-/**
- * 스캐너 정리
- */
-async function cleanupScanner(html5QrCode) {
-    if (html5QrCode) {
-        try {
-            await html5QrCode.stop();
-        } catch (error) {
-            console.log('스캐너가 이미 중지됨');
-        }
-        
-        html5QrCode.clear();
-    }
-}
-
-// 페이지 언로드 시 정리
-window.addEventListener('beforeunload', () => {
-    cleanupScanner(html5QrCode);
-});
-```
-
-### 7.3 QR 생성 캐싱
-
-```javascript
-/**
- * QR 코드 캐싱 (동일 데이터 재생성 방지)
- */
-const QRCache = {
-    cache: new Map(),
-    maxSize: 20,
-    
-    getKey(data, options) {
-        return JSON.stringify({ data, options });
-    },
-    
-    get(data, options) {
-        const key = this.getKey(data, options);
-        return this.cache.get(key);
-    },
-    
-    set(data, options, canvas) {
-        const key = this.getKey(data, options);
-        
-        if (this.cache.size >= this.maxSize) {
-            // LRU: 가장 오래된 항목 삭제
-            const firstKey = this.cache.keys().next().value;
-            this.cache.delete(firstKey);
-        }
-        
-        this.cache.set(key, canvas);
-    }
-};
-```
-
----
-
-## 8. 보안 고려사항
-
-### 8.1 XSS 방지
-
-```javascript
-/**
- * HTML 이스케이프
- */
-function escapeHTML(str) {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-}
-
-/**
- * 안전한 결과 표시
- */
-function displayScanResult(content) {
-    const resultElement = document.getElementById('result');
-    
-    // textContent 사용으로 XSS 방지
-    resultElement.textContent = content;
-    
-    // 또는 이스케이프 후 innerHTML
-    // resultElement.innerHTML = escapeHTML(content);
-}
-```
-
-### 8.2 URL 열기 전 확인
-
-```javascript
-/**
- * 안전한 URL 열기
- */
-function openUrl(url) {
-    const safety = checkUrlSafety(url);
-    
-    if (safety.level === 'danger') {
-        const confirmed = confirm(
-            '⚠️ 이 URL은 위험할 수 있습니다.\n\n' +
-            safety.issues.map(i => i.message).join('\n') +
-            '\n\n정말 열시겠습니까?'
-        );
-        
-        if (!confirmed) return;
-    }
-    
-    // noopener, noreferrer로 보안 강화
-    window.open(url, '_blank', 'noopener,noreferrer');
-}
-```
-
-### 8.3 데이터 검증
-
-```javascript
-/**
- * QR 데이터 검증
- */
-function validateQRData(data, type) {
-    const maxLength = 4296;  // QR 코드 최대 용량
-    
-    if (data.length > maxLength) {
-        throw new Error('데이터가 너무 깁니다');
-    }
-    
-    switch (type) {
-        case 'url':
-            try {
-                new URL(data);
-            } catch {
-                throw new Error('유효하지 않은 URL');
-            }
-            break;
-            
-        case 'email':
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data)) {
-                throw new Error('유효하지 않은 이메일');
-            }
-            break;
-            
-        case 'phone':
-            if (!/^[\d\s\-+()]+$/.test(data)) {
-                throw new Error('유효하지 않은 전화번호');
-            }
-            break;
-    }
-    
-    return true;
-}
-```
+순수 함수(WiFi/vCard/mailto 빌더, 입력 검증, URL 안전 검사, CSV 이스케이프, 히스토리 파싱/중복 제거, SVG 생성)는 `PURE-START`~`PURE-END` 구간을 node에서 불러와 단위 테스트할 수 있습니다.
 
 ---
 
@@ -969,7 +286,7 @@ function validateQRData(data, type) {
 ## 참고 자료
 
 1. **ISO/IEC 18004** - QR Code 국제 표준
-2. **qrcode.js** - https://github.com/soldair/node-qrcode
+2. **qrcodejs** - https://github.com/davidshimjs/qrcodejs
 3. **html5-qrcode** - https://github.com/mebjas/html5-qrcode
 4. **RFC 6350** - vCard 형식
 5. **RFC 6068** - mailto URI 스키마

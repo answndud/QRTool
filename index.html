@@ -6,32 +6,23 @@
     <title> QR Tool - 생성 & 스캔</title>
     <meta name="description" content="QR 코드 생성 및 스캔 도구">
     <!-- QR Code Generator Library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <!-- QR Code Scanner Library -->
-    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
 
         :root {
-            --bg-primary: #09090b;
-            --bg-secondary: #18181b;
-            --bg-tertiary: #27272a;
-            --bg-card: #1c1c1f;
-            --text-primary: #fafafa;
-            --text-secondary: #a1a1aa;
-            --text-muted: #71717a;
-            --accent: #1769aa;
-            --accent-light: #3b82c4;
-            --accent-glow: rgba(23, 105, 170, 0.12);
-            --success: #1769aa;
-            --success-bg: rgba(23, 105, 170, 0.08);
-            --warning: #f59e0b;
-            --warning-bg: rgba(245, 158, 11, 0.1);
-            --danger: #ef4444;
-            --danger-bg: rgba(239, 68, 68, 0.1);
-            --border: #3f3f46;
-            --border-hover: #52525b;
-            --shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            --bg-primary: #f5f5f5;
+            --bg-card: #fff;
+            --text-primary: black;
+            --text-muted: #555;
+            --accent: #555;
+            --accent-glow: #eee;
+            --warning: #765000;
+            --danger: #b00000;
+            --border: #b8b8b8;
+            --mono: 'JetBrains Mono', monospace;
         }
 
         * {
@@ -40,95 +31,117 @@
             box-sizing: border-box;
         }
 
+        /* Square, shadowless surfaces everywhere (including library-injected nodes). */
+        html, body, body *, body *::before, body *::after,
+        input[type="color"]::-webkit-color-swatch,
+        input[type="range"]::-webkit-slider-thumb {
+            border-radius: 0 !important;
+            box-shadow: none !important;
+        }
+
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 14px;
             background: var(--bg-primary);
             color: var(--text-primary);
             min-height: 100vh;
-            line-height: 1.6;
+            line-height: 1.5;
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 1100px;
             margin: 0 auto;
-            padding: 2rem;
+            padding: 20px 18px;
         }
 
         /* Header */
         header {
-            text-align: center;
-            margin-bottom: 2rem;
+            text-align: left;
+            margin-bottom: 14px;
         }
 
         .logo {
             display: inline-flex;
             align-items: center;
             gap: 0.75rem;
-            margin-bottom: 0.75rem;
-        }
-
-        .logo-icon {
-            width: 52px;
-            height: 52px;
-            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.5rem;
         }
 
         h1 {
-            font-size: 2rem;
-            font-weight: 700;
-            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: 0;
         }
 
-        .subtitle {
-            color: var(--text-secondary);
-            font-size: 1rem;
+        h3 {
+            letter-spacing: 0;
+        }
+
+        /* Native-looking buttons */
+        button {
+            background: buttonface;
+            color: buttontext;
+            border: 2px outset buttonborder;
+            transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+        }
+
+        button:disabled {
+            color: GrayText;
+        }
+
+        .tab.active,
+        .data-type.active {
+            border-style: inset;
+        }
+
+        .data-type:not(.active):hover,
+        .btn-secondary:hover,
+        .history-item-actions button:hover {
+            border-color: var(--accent);
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        input:focus-visible,
+        textarea:focus-visible,
+        select:focus-visible,
+        button:focus-visible {
+            outline: auto;
+            outline-offset: 2px;
         }
 
         /* Tabs */
         .tabs {
-            display: flex;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0;
             justify-content: center;
-            gap: 0.5rem;
-            margin-bottom: 2rem;
-            background: var(--bg-secondary);
-            padding: 0.5rem;
-            border-radius: 12px;
-            max-width: 400px;
-            margin-left: auto;
-            margin-right: auto;
+            max-width: 320px;
+            width: 100%;
+            margin: 0 auto 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            overflow: hidden;
         }
 
         .tab {
             flex: 1;
-            padding: 0.875rem 1.5rem;
-            background: transparent;
-            border: none;
-            border-radius: 8px;
+            width: 100%;
+            min-width: 0;
+            height: 34px;
+            min-height: 34px;
+            padding: 0 10px;
             cursor: pointer;
-            font-size: 0.95rem;
+            font-size: 0.875rem;
             font-weight: 600;
-            color: var(--text-secondary);
-            transition: all 0.3s;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 0.5rem;
-        }
-
-        .tab:hover {
-            color: var(--text-primary);
-        }
-
-        .tab.active {
-            background: var(--accent);
-            color: white;
         }
 
         /* Panels */
@@ -144,50 +157,61 @@
         .card {
             background: var(--bg-card);
             border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 2rem;
+            padding: 1rem;
             margin-bottom: 1.5rem;
         }
 
         .card-title {
-            font-size: 1.1rem;
+            font-size: 1rem;
             font-weight: 600;
-            margin-bottom: 1.5rem;
+            margin-bottom: 1rem;
             display: flex;
             align-items: center;
             gap: 0.5rem;
+            letter-spacing: 0;
         }
 
         /* Generator Layout */
         .generator-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 2rem;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        .generator-grid > .card {
+            min-width: 0;
+            height: 100%;
+            margin-bottom: 0;
         }
 
         @media (max-width: 900px) {
             .generator-grid {
                 grid-template-columns: 1fr;
             }
+
+            .generator-grid > .card {
+                height: auto;
+            }
         }
 
         /* Form Elements */
         .form-group {
-            margin-bottom: 1.25rem;
+            margin-bottom: 0.85rem;
         }
 
         .form-group label {
             display: block;
             font-weight: 500;
-            margin-bottom: 0.5rem;
-            color: var(--text-primary);
+            margin-bottom: 0.3rem;
         }
 
-        .form-group small {
-            display: block;
-            color: var(--text-muted);
-            font-size: 0.8rem;
-            margin-top: 0.25rem;
+        input,
+        textarea,
+        select {
+            background: white;
+            color: black;
+            border: 1px solid var(--border);
         }
 
         input[type="text"],
@@ -197,25 +221,14 @@
         textarea,
         select {
             width: 100%;
-            padding: 0.875rem 1rem;
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            color: var(--text-primary);
-            font-size: 0.95rem;
+            padding: 0.5rem 0.65rem;
+            font-size: 0.9rem;
             font-family: inherit;
             transition: border-color 0.3s;
         }
 
-        input:focus,
-        textarea:focus,
-        select:focus {
-            outline: none;
-            border-color: var(--accent);
-        }
-
         textarea {
-            min-height: 100px;
+            min-height: 80px;
             resize: vertical;
         }
 
@@ -223,31 +236,16 @@
         .data-types {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.5rem;
-            margin-bottom: 1.5rem;
+            gap: 4px;
         }
 
         .data-type {
-            padding: 0.625rem 1rem;
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border);
-            border-radius: 8px;
+            padding: 5px 9px;
             cursor: pointer;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             display: flex;
             align-items: center;
             gap: 0.4rem;
-            transition: all 0.3s;
-        }
-
-        .data-type:hover {
-            border-color: var(--accent);
-        }
-
-        .data-type.active {
-            background: var(--accent-glow);
-            border-color: var(--accent);
-            color: var(--accent);
         }
 
         /* Color Pickers */
@@ -264,12 +262,10 @@
         }
 
         .color-input input[type="color"] {
-            width: 44px;
-            height: 44px;
-            border: none;
-            border-radius: 8px;
+            width: 32px;
+            height: 32px;
+            padding: 2px;
             cursor: pointer;
-            padding: 0;
         }
 
         .color-input input[type="color"]::-webkit-color-swatch-wrapper {
@@ -278,7 +274,6 @@
 
         .color-input input[type="color"]::-webkit-color-swatch {
             border: 2px solid var(--border);
-            border-radius: 6px;
         }
 
         /* Size Slider */
@@ -292,70 +287,34 @@
             flex: 1;
             height: 6px;
             -webkit-appearance: none;
-            background: var(--bg-tertiary);
-            border-radius: 3px;
+            background: #ddd;
         }
 
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             width: 20px;
             height: 20px;
-            background: var(--accent);
-            border-radius: 50%;
+            background: #777;
             cursor: pointer;
         }
 
         .size-value {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: var(--mono);
             font-size: 0.9rem;
-            color: var(--text-secondary);
             min-width: 60px;
         }
 
         /* Buttons */
         .btn {
-            padding: 0.875rem 1.5rem;
-            border-radius: 10px;
-            font-size: 0.95rem;
+            padding: 0.55rem 0.85rem;
+            font-size: 0.875rem;
             font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 0.5rem;
-            transition: all 0.3s;
-            border: none;
             font-family: inherit;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-light) 100%);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px var(--accent-glow);
-        }
-
-        .btn-secondary {
-            background: var(--bg-tertiary);
-            border: 1px solid var(--border);
-            color: var(--text-primary);
-        }
-
-        .btn-secondary:hover {
-            border-color: var(--accent);
-        }
-
-        .btn-success {
-            background: var(--success);
-            color: white;
-        }
-
-        .btn-danger {
-            background: var(--danger);
-            color: white;
         }
 
         .btn-group {
@@ -370,16 +329,15 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            min-height: 350px;
-            background: var(--bg-tertiary);
-            border-radius: 12px;
-            padding: 2rem;
+            min-height: 280px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            padding: 1rem;
         }
 
         .qr-preview canvas,
         .qr-preview img {
             max-width: 100%;
-            border-radius: 8px;
         }
 
         #qrContainer {
@@ -388,20 +346,9 @@
             align-items: center;
         }
 
-        #qrContainer img,
-        #qrContainer canvas {
-            border-radius: 8px;
-        }
-
         .qr-placeholder {
             color: var(--text-muted);
             text-align: center;
-        }
-
-        .qr-placeholder .icon {
-            font-size: 4rem;
-            opacity: 0.3;
-            margin-bottom: 1rem;
         }
 
         /* Scanner */
@@ -412,12 +359,7 @@
 
         #reader {
             width: 100%;
-            border-radius: 12px;
             overflow: hidden;
-        }
-
-        #reader video {
-            border-radius: 12px;
         }
 
         .scanner-controls {
@@ -429,8 +371,7 @@
 
         /* Scan Result */
         .scan-result {
-            background: var(--bg-tertiary);
-            border-radius: 12px;
+            background: var(--bg-primary);
             padding: 1.5rem;
             margin-top: 1.5rem;
             display: none;
@@ -453,16 +394,14 @@
             gap: 0.5rem;
             padding: 0.375rem 0.75rem;
             background: var(--accent-glow);
-            border-radius: 6px;
             font-size: 0.85rem;
             color: var(--accent);
         }
 
         .scan-result-content {
-            font-family: 'JetBrains Mono', monospace;
-            background: var(--bg-secondary);
+            font-family: var(--mono);
+            background: var(--bg-primary);
             padding: 1rem;
-            border-radius: 8px;
             word-break: break-all;
             margin-bottom: 1rem;
         }
@@ -470,9 +409,9 @@
         /* URL Safety */
         .url-safety {
             padding: 1rem;
-            border-radius: 8px;
             margin-bottom: 1rem;
             display: none;
+            background: white;
         }
 
         .url-safety.visible {
@@ -480,17 +419,14 @@
         }
 
         .url-safety.safe {
-            background: var(--success-bg);
-            border: 1px solid var(--success);
+            border: 1px solid var(--accent);
         }
 
         .url-safety.warning {
-            background: var(--warning-bg);
             border: 1px solid var(--warning);
         }
 
         .url-safety.danger {
-            background: var(--danger-bg);
             border: 1px solid var(--danger);
         }
 
@@ -504,7 +440,6 @@
 
         .url-safety-details {
             font-size: 0.9rem;
-            color: var(--text-secondary);
         }
 
         /* History */
@@ -536,8 +471,7 @@
             align-items: center;
             gap: 1rem;
             padding: 1rem;
-            background: var(--bg-tertiary);
-            border-radius: 10px;
+            background: var(--bg-card);
             border: 1px solid var(--border);
         }
 
@@ -545,7 +479,6 @@
             width: 40px;
             height: 40px;
             background: var(--accent-glow);
-            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -558,7 +491,7 @@
         }
 
         .history-item-text {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: var(--mono);
             font-size: 0.9rem;
             white-space: nowrap;
             overflow: hidden;
@@ -577,17 +510,7 @@
 
         .history-item-actions button {
             padding: 0.5rem;
-            background: var(--bg-secondary);
-            border: 1px solid var(--border);
-            border-radius: 6px;
             cursor: pointer;
-            color: var(--text-secondary);
-            transition: all 0.2s;
-        }
-
-        .history-item-actions button:hover {
-            border-color: var(--accent);
-            color: var(--accent);
         }
 
         .empty-history {
@@ -604,8 +527,6 @@
             padding: 1rem 1.5rem;
             background: var(--bg-card);
             border: 1px solid var(--border);
-            border-radius: 12px;
-            box-shadow: var(--shadow);
             display: flex;
             align-items: center;
             gap: 0.75rem;
@@ -621,14 +542,14 @@
         }
 
         .toast.success {
-            border-color: var(--success);
+            border-color: var(--accent);
         }
 
         .toast.error {
             border-color: var(--danger);
         }
 
-        /* Contact Form Fields */
+        /* Type-specific field groups */
         .contact-fields {
             display: none;
         }
@@ -640,27 +561,24 @@
         /* Footer */
         footer {
             text-align: center;
-            padding: 2rem;
+            padding: 16px;
             color: var(--text-muted);
+            font-size: 0.78rem;
         }
 
         footer a {
-            color: var(--accent);
-            text-decoration: none;
-        }
-
-        footer a:hover {
+            color: #0000ee;
             text-decoration: underline;
         }
 
         /* Responsive */
         @media (max-width: 600px) {
             .container {
-                padding: 1rem;
+                padding: 16px 12px;
             }
 
-            .card {
-                padding: 1.5rem;
+            .qr-preview {
+                min-height: 240px;
             }
 
             .color-row {
@@ -685,456 +603,42 @@
                 justify-content: flex-end;
             }
         }
-
-        /* Camera Permission */
-        .camera-permission {
-            text-align: center;
-            padding: 3rem;
-        }
-
-        .camera-permission .icon {
-            font-size: 4rem;
-            margin-bottom: 1rem;
-        }
-
-        .camera-permission p {
-            color: var(--text-secondary);
-            margin-bottom: 1.5rem;
-        }
-    
-
-        /* Minimal light interface override */
-        :root {
-            --bg-primary: #f7f8f8;
-            --bg-secondary: #f0f2f2;
-            --bg-tertiary: #e7ebeb;
-            --bg-card: rgba(255, 255, 255, 0.9);
-            --bg-input: #eef0f1;
-            --text-primary: #111416;
-            --text-secondary: #4f5b61;
-            --text-muted: #7b878c;
-            --accent: #1769aa;
-            --accent-primary: #1769aa;
-            --accent-secondary: #0d4f86;
-            --accent-light: #3b82c4;
-            --accent-glow: rgba(23, 105, 170, 0.08);
-            --success: #1769aa;
-            --warning: #9a6700;
-            --danger: #b42318;
-            --error: #b42318;
-            --border: #d9dedf;
-            --border-color: #d9dedf;
-            --border-hover: #b8c2c6;
-            --shadow: none;
-            --shadow-card: none;
-            --gradient-accent: none;
-        }
-
-        body {
-            background: var(--bg-primary) !important;
-            color: var(--text-primary);
-            line-height: 1.5;
-        }
-
-        body::before, .logo-icon, .upload-icon, .drop-overlay-icon, .icon:empty, .card-header-icon, .result-icon {
-            display: none !important;
-        }
-
-        .container {
-            max-width: 1350px;
-            padding: 28px 18px;
-        }
-
-        header {
-            text-align: left;
-            margin-bottom: 22px;
-            padding-top: 0;
-        }
-
-        h1, .logo h1 {
-            color: var(--text-primary) !important;
-            background: none !important;
-            -webkit-text-fill-color: currentColor !important;
-            font-size: clamp(1.45rem, 3vw, 2.05rem) !important;
-            font-weight: 600 !important;
-            letter-spacing: 0 !important;
-            text-shadow: none !important;
-        }
-
-        .subtitle, .logo span {
-            color: var(--text-secondary) !important;
-            font-size: 0.86rem !important;
-            max-width: 620px;
-            margin-left: 0;
-        }
-
-        .card, .panel, .section, .input-panel, .output-panel, .preview-panel,
-        .control-panel, .controls-panel, .options-panel, .settings-panel,
-        .editor-panel, .preview-section, .tool-panel, .qr-card,
-        .generator-card, .scanner-card, .info-section, .stats-panel,
-        .practice-area, .performance-chart, .tips-section, .stat-item,
-        .drop-zone, .upload-zone, .batch-item, .history-item {
-            background: var(--bg-card) !important;
-            border: 1px solid var(--border-color, var(--border)) !important;
-            border-radius: 10px !important;
-            box-shadow: 0 1px 2px rgba(17, 20, 22, 0.06) !important;
-        }
-
-        .card-header, .panel-header, .section-header, .preview-header {
-            padding: 13px 16px !important;
-            border-bottom: 1px solid var(--border-color, var(--border)) !important;
-        }
-
-        .card-body, .panel-body, .section-body, .controls-panel, .preview-section {
-            padding: 16px !important;
-        }
-
-        button, .btn, .button, .tab, .data-type, .preview-tab,
-        .share-btn, .reset-stats-btn, .retry-btn, .reserve-btn,
-        .download-btn, .action-btn, .copy-btn, .panel-btn {
-            border-radius: 8px !important;
-            box-shadow: none !important;
-            background-image: none !important;
-            transform: none !important;
-            transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease !important;
-        }
-
-        .btn-accent, .btn-primary, .btn-success,
-        .tab.active, .data-type.active, .preview-tab.active,
-        .reserve-btn:not(:disabled), .download-btn, .action-btn.primary {
-            background: var(--accent-primary, var(--accent)) !important;
-            border-color: var(--accent-primary, var(--accent)) !important;
-            color: #fff !important;
-        }
-
-        input, textarea, select, .editor, .preview, .output,
-        .input-area, .output-area, .format-select {
-            background: var(--bg-input, var(--bg-secondary)) !important;
-            color: var(--text-primary) !important;
-            border: 1px solid var(--border-color, var(--border)) !important;
-            border-radius: 8px !important;
-        }
-
-        input[type="range"] {
-            accent-color: var(--accent-primary, var(--accent));
-        }
-
-        .drop-zone, .upload-zone {
-            padding: 42px 22px !important;
-            border-style: dashed !important;
-        }
-
-        .section-title, .panel-title, .card-title, .controls-title, h2, h3 {
-            color: var(--text-primary) !important;
-            letter-spacing: 0 !important;
-        }
-
-        footer {
-            color: var(--text-muted) !important;
-            padding: 22px !important;
-            font-size: 0.78rem !important;
-        }
-
-        /* Shared sharp light interface */
-        :root {
-            --bg-primary: #ffffff;
-            --bg-secondary: #ffffff;
-            --bg-tertiary: #f3f5f5;
-            --bg-card: #ffffff;
-            --bg-input: #f3f5f5;
-            --text-primary: #111516;
-            --text-secondary: #4b5659;
-            --text-muted: #778285;
-            --accent: #1769aa;
-            --accent-primary: #1769aa;
-            --accent-secondary: #0d4f86;
-            --accent-light: #3b82c4;
-            --accent-glow: rgba(23, 105, 170, 0.12);
-            --success: #1769aa;
-            --success-bg: rgba(23, 105, 170, 0.08);
-            --border: #c8d0d1;
-            --border-color: #c8d0d1;
-            --border-hover: #1769aa;
-            --shadow: none;
-            --shadow-card: none;
-        }
-
-        html,
-        body,
-        body *,
-        body *::before,
-        body *::after {
-            border-radius: 0 !important;
-            box-shadow: none !important;
-        }
-
-        body {
-            background: #ffffff !important;
-        }
-
-        body::before {
-            display: none !important;
-        }
-
-        .container {
-            max-width: 1350px;
-        }
-
-        .logo-icon {
-            background: var(--accent-primary) !important;
-        }
-
-        h1 {
-            background: none !important;
-            color: var(--text-primary) !important;
-            -webkit-text-fill-color: currentColor !important;
-        }
-
-        .card,
-        .tabs,
-        .qr-preview,
-        .scan-result,
-        .scan-result-content,
-        .url-safety,
-        .history-item,
-        .toast,
-        .data-type,
-        .tab,
-        .btn,
-        input,
-        textarea,
-        select,
-        .color-input input[type="color"],
-        .color-input input[type="color"]::-webkit-color-swatch,
-        #reader {
-            border-radius: 0 !important;
-            box-shadow: none !important;
-        }
-
-        button,
-        .btn,
-        .tab,
-        .data-type {
-            background-image: none !important;
-            transform: none !important;
-            transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease !important;
-        }
-
-        .tabs {
-            background: var(--bg-card) !important;
-            border: 1px solid var(--border) !important;
-            padding: 0 !important;
-            max-width: 430px;
-            width: 100%;
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 0;
-            overflow: hidden;
-        }
-
-        .tab {
-            width: 100%;
-            min-width: 0;
-            min-height: 44px;
-            height: 44px;
-            color: var(--text-secondary);
-            border: 0 !important;
-            padding: 0 1rem;
-        }
-
-        .tab.active,
-        .data-type.active,
-        .btn-primary,
-        .btn-success {
-            background: var(--accent-primary) !important;
-            border-color: var(--accent-primary) !important;
-            color: #ffffff !important;
-        }
-
-        .data-type.active {
-            background: var(--accent-glow) !important;
-            color: var(--accent-primary) !important;
-        }
-
-        .btn-primary:hover,
-        .btn-success:hover {
-            background: var(--accent-secondary) !important;
-        }
-
-        input:focus,
-        textarea:focus,
-        select:focus,
-        .data-type:hover,
-        .btn-secondary:hover,
-        .history-item-actions button:hover {
-            border-color: var(--accent-primary) !important;
-        }
-
-        input[type="range"] {
-            accent-color: var(--accent-primary);
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            border-radius: 0 !important;
-            background: var(--accent-primary);
-        }
-
-        .generator-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 1.5rem;
-            align-items: stretch;
-            border: 0 !important;
-            outline: 0 !important;
-            background: transparent !important;
-            box-shadow: none !important;
-        }
-
-        .panel,
-        .panel.active {
-            border: 0 !important;
-            outline: 0 !important;
-            background: transparent !important;
-            box-shadow: none !important;
-        }
-
-        .generator-grid > .card {
-            min-width: 0;
-            height: 100%;
-            margin-bottom: 0;
-            padding: 1.5rem;
-        }
-
-        @media (max-width: 900px) {
-            .generator-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .generator-grid > .card {
-                height: auto;
-            }
-        }
-
-
-        /* Browser-like colors and controls, preserving the existing layout. */
-        :root {
-            --bg-primary: white;
-            --bg-secondary: white;
-            --bg-tertiary: white;
-            --bg-card: white;
-            --bg-input: white;
-            --text-primary: black;
-            --text-secondary: black;
-            --text-muted: #555;
-            --accent: #555;
-            --accent-primary: #555;
-            --accent-secondary: #333;
-            --accent-light: #555;
-            --accent-glow: #eee;
-            --success: #555;
-            --success-bg: white;
-            --warning: #765000;
-            --warning-bg: white;
-            --danger: #b00000;
-            --danger-bg: white;
-            --border: #888;
-            --border-color: #888;
-            --border-hover: #555;
-        }
-        body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-        button, .btn, .tab, .data-type,
-        .tab.active, .data-type.active, .btn-primary, .btn-success,
-        .btn-primary:hover, .btn-success:hover {
-            background: buttonface !important;
-            color: buttontext !important;
-            border: 2px outset buttonborder !important;
-        }
-        .tab.active, .data-type.active { border-style: inset !important; }
-        button:disabled { color: GrayText !important; }
-        input, textarea, select { background: white !important; color: black !important; }
-        input[type="range"] { accent-color: auto; background: #ddd !important; }
-        input[type="range"]::-webkit-slider-thumb { background: #777; }
-        .qr-preview, .scan-result, .scan-result-content { background: white; }
-        footer a { color: #0000ee; text-decoration: underline; }
-        input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
-            outline: auto;
-            outline-offset: 2px;
-        }
-
-        /* Compact spacing and subtle surface contrast. */
-        :root {
-            --bg-primary: #f5f5f5;
-            --bg-secondary: #f3f3f3;
-            --bg-tertiary: #f6f6f6;
-            --bg-card: #fff;
-            --bg-input: #fff;
-            --border: #b8b8b8;
-            --border-color: #b8b8b8;
-        }
-        body { background: var(--bg-primary) !important; font-size: 14px; }
-        .container { max-width: 1100px; padding: 20px 18px; }
-        header { margin-bottom: 14px; }
-        .logo { margin-bottom: 0; }
-        h1, .logo h1 { font-size: 1.5rem !important; }
-        .tabs { max-width: 320px; margin-bottom: 16px; }
-        .tab { min-height: 34px; height: 34px; padding: 0 10px; font-size: 0.875rem; }
-        .generator-grid { gap: 12px; }
-        .generator-grid > .card, .card { padding: 1rem; }
-        .generator-grid > .card { padding: 1rem; }
-        .card-title { font-size: 1rem; margin-bottom: 1rem; }
-        .form-group { margin-bottom: 0.85rem; }
-        .form-group label { margin-bottom: 0.3rem; }
-        .data-types { gap: 4px; margin-bottom: 0; }
-        .data-type { padding: 5px 9px; font-size: 0.85rem; }
-        input[type="text"], input[type="url"], input[type="email"], input[type="tel"],
-        textarea, select { padding: 0.5rem 0.65rem; font-size: 0.9rem; }
-        textarea { min-height: 80px; }
-        .color-input input[type="color"] { width: 32px; height: 32px; padding: 2px; }
-        .btn { padding: 0.55rem 0.85rem; font-size: 0.875rem; }
-        .qr-preview { min-height: 280px; padding: 1rem; background: #f5f5f5; border: 1px solid var(--border); }
-        .scan-result, .scan-result-content { background: #f5f5f5; }
-        .history-item { background: #fff !important; }
-        footer { padding: 16px !important; }
-        @media (max-width: 600px) {
-            .container { padding: 16px 12px; }
-            .qr-preview { min-height: 240px; }
-        }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
             <div class="logo">
-                <div class="logo-icon"></div>
                 <h1>QR Tool</h1>
             </div>
         </header>
 
         <!-- Tabs -->
-        <div class="tabs">
-            <button class="tab active" data-tab="generate">
+        <div class="tabs" role="tablist" aria-label="기능 선택">
+            <button class="tab active" data-tab="generate" id="generateTab" role="tab" aria-selected="true" aria-controls="generatePanel">
                 <span></span> 생성
             </button>
-            <button class="tab" data-tab="scan">
+            <button class="tab" data-tab="scan" id="scanTab" role="tab" aria-selected="false" aria-controls="scanPanel">
                 <span></span> 스캔
             </button>
         </div>
 
         <!-- Generate Panel -->
-        <div class="panel active" id="generatePanel">
+        <div class="panel active" id="generatePanel" role="tabpanel" aria-labelledby="generateTab">
             <div class="generator-grid">
                 <!-- Settings -->
-                <div class="card">
+                <div class="card" id="generatorSettings">
                     <div class="card-title"> QR 코드 설정</div>
 
                     <!-- Data Type -->
                     <div class="form-group">
-                        <label>데이터 유형</label>
-                        <div class="data-types">
-                            <button class="data-type active" data-type="text"> 텍스트</button>
-                            <button class="data-type" data-type="url"> URL</button>
-                            <button class="data-type" data-type="contact"> 연락처</button>
-                            <button class="data-type" data-type="wifi"> WiFi</button>
-                            <button class="data-type" data-type="email"> 이메일</button>
+                        <label id="dataTypeLabel">데이터 유형</label>
+                        <div class="data-types" role="group" aria-labelledby="dataTypeLabel">
+                            <button class="data-type active" data-type="text" aria-pressed="true"> 텍스트</button>
+                            <button class="data-type" data-type="url" aria-pressed="false"> URL</button>
+                            <button class="data-type" data-type="contact" aria-pressed="false"> 연락처</button>
+                            <button class="data-type" data-type="wifi" aria-pressed="false"> WiFi</button>
+                            <button class="data-type" data-type="email" aria-pressed="false"> 이메일</button>
                         </div>
                     </div>
 
@@ -1208,26 +712,37 @@
 
                     <!-- Colors -->
                     <div class="form-group">
-                        <label>색상</label>
-                        <div class="color-row">
+                        <label id="colorLabel">색상</label>
+                        <div class="color-row" role="group" aria-labelledby="colorLabel">
                             <div class="color-input">
-                                <input type="color" id="qrColor" value="#000000">
-                                <span>QR 코드</span>
+                                <input type="color" id="qrColor" value="#000000" aria-label="QR 코드 색상">
+                                <span aria-hidden="true">QR 코드</span>
                             </div>
                             <div class="color-input">
-                                <input type="color" id="bgColor" value="#ffffff">
-                                <span>배경</span>
+                                <input type="color" id="bgColor" value="#ffffff" aria-label="배경 색상">
+                                <span aria-hidden="true">배경</span>
                             </div>
                         </div>
                     </div>
 
                     <!-- Size -->
                     <div class="form-group">
-                        <label>크기</label>
+                        <label for="qrSize">크기</label>
                         <div class="size-slider">
-                            <input type="range" id="qrSize" min="128" max="512" value="256" step="32">
+                            <input type="range" id="qrSize" min="128" max="512" value="256" step="32" aria-describedby="sizeValue">
                             <span class="size-value" id="sizeValue">256px</span>
                         </div>
+                    </div>
+
+                    <!-- Error Correction -->
+                    <div class="form-group">
+                        <label for="qrEcLevel">오류 복원 수준</label>
+                        <select id="qrEcLevel">
+                            <option value="L">L (약 7%)</option>
+                            <option value="M" selected>M (약 15%)</option>
+                            <option value="Q">Q (약 25%)</option>
+                            <option value="H">H (약 30%)</option>
+                        </select>
                     </div>
 
                     <!-- Generate Button -->
@@ -1241,7 +756,6 @@
                     <div class="card-title"> 미리보기</div>
                     <div class="qr-preview" id="qrPreview">
                         <div class="qr-placeholder">
-                            <div class="icon"></div>
                             <p>왼쪽에서 내용을 입력하고<br>생성 버튼을 클릭하세요</p>
                         </div>
                     </div>
@@ -1259,7 +773,7 @@
         </div>
 
         <!-- Scan Panel -->
-        <div class="panel" id="scanPanel">
+        <div class="panel" id="scanPanel" role="tabpanel" aria-labelledby="scanTab">
             <div class="scanner-container">
                 <div class="card">
                     <div class="card-title"> QR 코드 스캔</div>
@@ -1301,9 +815,6 @@
                             <button class="btn btn-success" id="openUrl" style="display: none;">
                                  URL 열기
                             </button>
-                            <button class="btn btn-secondary" id="saveToHistory">
-                                 히스토리에 저장
-                            </button>
                         </div>
                     </div>
                 </div>
@@ -1331,330 +842,602 @@
         </div>
 
         <footer>
-            <a href="https://github.com/answndud/QRTool" target="_blank">View on GitHub</a>
+            <a href="https://github.com/answndud/QRTool" target="_blank" rel="noopener noreferrer">View on GitHub</a>
         </footer>
     </div>
 
-    <div class="toast" id="toast">
-        <span id="toastIcon"></span>
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
         <span id="toastMessage">완료!</span>
     </div>
 
     <script>
         // ============================================
+        // Pure helpers (no DOM access; unit-tested in node)
+        // ============================================
+        // PURE-START
+        const HISTORY_LIMIT = 50;
+
+        function escapeWifi(value) {
+            return String(value).replace(/([\\;,:"])/g, '\\$1');
+        }
+
+        function buildWifi({ ssid, password, type }) {
+            let out = `WIFI:T:${type};S:${escapeWifi(ssid)};`;
+            if (type !== 'nopass') out += `P:${escapeWifi(password)};`;
+            return out + ';';
+        }
+
+        function escapeVcard(value) {
+            return String(value)
+                .replace(/\\/g, '\\\\')
+                .replace(/,/g, '\\,')
+                .replace(/;/g, '\\;')
+                .replace(/\r\n|\r|\n/g, '\\n');
+        }
+
+        function buildVcard({ name, phone, email, org }) {
+            // "First Last" -> N:Last;First. A name without spaces (e.g. 홍길동) goes whole into the family-name slot.
+            const parts = name.trim().split(/\s+/);
+            const last = parts.pop();
+            const first = parts.join(' ');
+            const lines = [
+                'BEGIN:VCARD',
+                'VERSION:3.0',
+                `N:${escapeVcard(last)};${escapeVcard(first)};;;`,
+                `FN:${escapeVcard(name.trim())}`
+            ];
+            if (phone) lines.push(`TEL:${escapeVcard(phone)}`);
+            if (email) lines.push(`EMAIL:${escapeVcard(email)}`);
+            if (org) lines.push(`ORG:${escapeVcard(org)}`);
+            lines.push('END:VCARD');
+            return lines.join('\r\n');
+        }
+
+        function buildMailto({ to, subject, body }) {
+            const enc = (s) => encodeURIComponent(s.replace(/\r\n|\r|\n/g, '\r\n'));
+            const params = [];
+            if (subject) params.push(`subject=${enc(subject)}`);
+            if (body) params.push(`body=${enc(body)}`);
+            const address = encodeURIComponent(to).replace(/%40/g, '@');
+            return `mailto:${address}${params.length ? '?' + params.join('&') : ''}`;
+        }
+
+        function normalizeUrl(value) {
+            const trimmed = value.trim();
+            if (!trimmed) return null;
+            const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+            try {
+                const u = new URL(withScheme);
+                if ((u.protocol !== 'http:' && u.protocol !== 'https:') || !u.hostname) return null;
+            } catch (e) {
+                return null;
+            }
+            return withScheme;
+        }
+
+        // Returns { data } or { error } for the selected data type.
+        function buildQRPayload(type, f) {
+            const v = (k) => String(f[k] || '').trim();
+            switch (type) {
+                case 'text':
+                    return f.text && f.text.trim() ? { data: f.text } : { error: '내용을 입력해주세요' };
+                case 'url': {
+                    if (!v('url')) return { error: 'URL을 입력해주세요' };
+                    const url = normalizeUrl(f.url);
+                    return url ? { data: url } : { error: '올바른 URL을 입력해주세요' };
+                }
+                case 'contact':
+                    if (!v('name')) return { error: '이름을 입력해주세요' };
+                    return { data: buildVcard({ name: v('name'), phone: v('phone'), email: v('email'), org: v('org') }) };
+                case 'wifi':
+                    if (!f.ssid) return { error: '네트워크 이름(SSID)을 입력해주세요' };
+                    if (f.wifiType !== 'nopass' && !f.password) return { error: '비밀번호를 입력해주세요' };
+                    return { data: buildWifi({ ssid: f.ssid, password: f.password || '', type: f.wifiType }) };
+                case 'email':
+                    if (!v('to')) return { error: '받는 사람 이메일을 입력해주세요' };
+                    if (!/^[^\s@]+@[^\s@]+$/.test(v('to'))) return { error: '올바른 이메일 주소를 입력해주세요' };
+                    return { data: buildMailto({ to: v('to'), subject: f.subject || '', body: f.body || '' }) };
+                default:
+                    return { error: '알 수 없는 데이터 유형입니다' };
+            }
+        }
+
+        // matrix: boolean[][] (true = dark). Adds a 4-module quiet zone.
+        function buildSvg(matrix, { size, color, bgColor }) {
+            const quiet = 4;
+            const dim = matrix.length + quiet * 2;
+            let path = '';
+            matrix.forEach((row, r) => row.forEach((dark, c) => {
+                if (dark) path += `M${c + quiet} ${r + quiet}h1v1h-1z`;
+            }));
+            return '<?xml version="1.0" encoding="UTF-8"?>\n'
+                + `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${dim} ${dim}" shape-rendering="crispEdges">`
+                + `<rect width="${dim}" height="${dim}" fill="${bgColor}"/>`
+                + `<path d="${path}" fill="${color}"/>`
+                + '</svg>';
+        }
+
+        function detectContentType(text) {
+            if (/^https?:\/\//i.test(text)) return 'url';
+            if (text.startsWith('BEGIN:VCARD')) return 'contact';
+            if (text.startsWith('WIFI:')) return 'wifi';
+            if (text.startsWith('mailto:')) return 'email';
+            if (text.startsWith('tel:')) return 'phone';
+            return 'text';
+        }
+
+        function hostMatches(hostname, domain) {
+            return hostname === domain || hostname.endsWith('.' + domain);
+        }
+
+        function checkUrlSafety(url) {
+            const result = {
+                level: 'safe',
+                title: '안전한 URL',
+                details: []
+            };
+            const warn = (message) => {
+                if (result.level === 'safe') {
+                    result.level = 'warning';
+                    result.title = '주의 필요';
+                }
+                result.details.push(message);
+            };
+
+            let urlObj;
+            try {
+                urlObj = new URL(url);
+            } catch (e) {
+                return { level: 'danger', title: '잘못된 URL', details: ['URL 형식이 올바르지 않음'] };
+            }
+            if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') {
+                return { level: 'danger', title: '지원하지 않는 프로토콜', details: [`${urlObj.protocol} 링크는 열 수 없음`] };
+            }
+
+            const host = urlObj.hostname.toLowerCase();
+
+            if (urlObj.protocol === 'http:') warn('HTTPS가 아닌 HTTP 프로토콜 사용');
+
+            const shorteners = ['bit.ly', 'tinyurl.com', 't.co', 'goo.gl'];
+            if (shorteners.some(d => hostMatches(host, d))) warn('단축 URL 사용');
+
+            if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[')) warn('IP 주소 직접 사용');
+
+            if (/login|signin|account|password|bank/i.test(host + urlObj.pathname)) warn('민감한 키워드 포함');
+
+            if (urlObj.username || urlObj.password) warn('주소에 @ 앞 사용자 정보 포함 (피싱 의심)');
+
+            if (url.length > 200) warn('매우 긴 URL');
+
+            const dangerousTlds = ['.tk', '.ml', '.ga', '.cf', '.gq'];
+            if (dangerousTlds.some(tld => host.endsWith(tld))) {
+                result.level = 'danger';
+                result.title = '위험 가능성';
+                result.details.push('스팸에 자주 사용되는 도메인');
+            }
+
+            if (result.details.length === 0) {
+                result.details.push('HTTPS 프로토콜 사용');
+                result.details.push('의심스러운 패턴 없음');
+            }
+            return result;
+        }
+
+        function csvCell(value) {
+            let s = String(value == null ? '' : value);
+            if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+            return '"' + s.replace(/"/g, '""') + '"';
+        }
+
+        function buildCsv(items) {
+            const rows = [['Type', 'Content', 'Timestamp']]
+                .concat(items.map(item => [item.type, item.content, item.timestamp]));
+            return rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+        }
+
+        function parseHistory(raw) {
+            try {
+                const parsed = JSON.parse(raw || '[]');
+                if (!Array.isArray(parsed)) return [];
+                return parsed
+                    .filter(item => item && typeof item.content === 'string')
+                    .slice(0, HISTORY_LIMIT);
+            } catch (e) {
+                return [];
+            }
+        }
+
+        // Moves an existing identical entry to the top instead of duplicating it.
+        function addToHistory(history, item) {
+            return [item].concat(history.filter(h => h.content !== item.content)).slice(0, HISTORY_LIMIT);
+        }
+
+        function describeCameraError(error) {
+            const text = `${(error && error.name) || ''} ${(error && error.message) || error || ''}`;
+            if (/NotAllowedError|PermissionDenied|Permission denied/i.test(text)) return '카메라 권한이 거부되었습니다. 브라우저 설정에서 허용해주세요';
+            if (/NotFoundError|DevicesNotFound|OverconstrainedError|Requested device not found/i.test(text)) return '사용 가능한 카메라를 찾을 수 없습니다';
+            if (/NotReadableError|TrackStartError|Could not start video source/i.test(text)) return '카메라가 다른 앱에서 사용 중이거나 시작할 수 없습니다';
+            if (/SecurityError|secure context|https/i.test(text)) return '카메라는 HTTPS 환경에서만 사용할 수 있습니다';
+            return '카메라를 시작하지 못했습니다';
+        }
+        // PURE-END
+
+        // ============================================
+        // DOM helpers
+        // ============================================
+        const $ = (id) => document.getElementById(id);
+
+        let toastTimer = null;
+        function showToast(type, message) {
+            const toast = $('toast');
+            $('toastMessage').textContent = message;
+            toast.classList.remove('success', 'error');
+            if (type) toast.classList.add(type);
+            toast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            // Revoking immediately can cancel the download in some browsers.
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }
+
+        function copyText(text) {
+            if (!navigator.clipboard) {
+                showToast('error', '클립보드를 사용할 수 없습니다');
+                return;
+            }
+            navigator.clipboard.writeText(text).then(
+                () => showToast('success', '클립보드에 복사되었습니다'),
+                () => showToast('error', '복사하지 못했습니다')
+            );
+        }
+
+        // ============================================
         // State
         // ============================================
         let currentDataType = 'text';
-        let generatedQRData = null;
+        let generatedQR = null; // snapshot of the last generated QR: { matrix, size, color, bgColor }
         let html5QrCode = null;
-        let isScanning = false;
-        let scanHistory = JSON.parse(localStorage.getItem('qr-scan-history') || '[]');
+        let scanState = 'idle'; // idle | starting | scanning | stopping
+        let stopRequested = false;
+        let scanHandled = false;
+
+        function loadHistory() {
+            try {
+                return parseHistory(localStorage.getItem('qr-scan-history'));
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveHistory() {
+            try {
+                localStorage.setItem('qr-scan-history', JSON.stringify(scanHistory));
+                return true;
+            } catch (e) {
+                console.error(e);
+                showToast('error', '기록을 저장하지 못했습니다 (저장소 사용 불가)');
+                return false;
+            }
+        }
+
+        let scanHistory = loadHistory();
 
         // ============================================
         // Tabs
         // ============================================
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
-                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab').forEach(t => {
+                    t.classList.remove('active');
+                    t.setAttribute('aria-selected', 'false');
+                });
                 document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
 
                 tab.classList.add('active');
-                document.getElementById(`${tab.dataset.tab}Panel`).classList.add('active');
+                tab.setAttribute('aria-selected', 'true');
+                $(`${tab.dataset.tab}Panel`).classList.add('active');
 
-                // Stop scanning when switching tabs
-                if (tab.dataset.tab === 'generate' && isScanning) {
-                    stopScanning();
-                }
+                // Stop the camera (even mid-start) when leaving the scan tab
+                if (tab.dataset.tab !== 'scan') stopScanning();
             });
         });
 
         // ============================================
         // Data Type Selection
         // ============================================
+        const previewEl = $('qrPreview');
+        const placeholderHTML = previewEl.innerHTML;
+
+        function resetPreview() {
+            generatedQR = null;
+            previewEl.innerHTML = placeholderHTML;
+            $('downloadPng').disabled = true;
+            $('downloadSvg').disabled = true;
+        }
+
         document.querySelectorAll('.data-type').forEach(btn => {
             btn.addEventListener('click', () => {
-                document.querySelectorAll('.data-type').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.data-type').forEach(b => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-pressed', 'false');
+                });
                 btn.classList.add('active');
-                currentDataType = btn.dataset.type;
+                btn.setAttribute('aria-pressed', 'true');
+                if (currentDataType !== btn.dataset.type) {
+                    currentDataType = btn.dataset.type;
+                    resetPreview();
+                }
                 updateInputFields();
             });
         });
 
         function updateInputFields() {
-            // Hide all fields
-            document.getElementById('textInput').style.display = 'none';
-            document.getElementById('urlInput').style.display = 'none';
-            document.getElementById('contactFields').classList.remove('active');
-            document.getElementById('wifiFields').classList.remove('active');
-            document.getElementById('emailFields').classList.remove('active');
-
-            // Show relevant field
-            switch (currentDataType) {
-                case 'text':
-                    document.getElementById('textInput').style.display = 'block';
-                    break;
-                case 'url':
-                    document.getElementById('urlInput').style.display = 'block';
-                    break;
-                case 'contact':
-                    document.getElementById('contactFields').classList.add('active');
-                    break;
-                case 'wifi':
-                    document.getElementById('wifiFields').classList.add('active');
-                    break;
-                case 'email':
-                    document.getElementById('emailFields').classList.add('active');
-                    break;
-            }
+            $('textInput').style.display = currentDataType === 'text' ? 'block' : 'none';
+            $('urlInput').style.display = currentDataType === 'url' ? 'block' : 'none';
+            $('contactFields').classList.toggle('active', currentDataType === 'contact');
+            $('wifiFields').classList.toggle('active', currentDataType === 'wifi');
+            $('emailFields').classList.toggle('active', currentDataType === 'email');
         }
 
         // ============================================
         // QR Code Generation
         // ============================================
-        document.getElementById('qrSize').addEventListener('input', (e) => {
-            document.getElementById('sizeValue').textContent = `${e.target.value}px`;
+        $('qrSize').addEventListener('input', (e) => {
+            $('sizeValue').textContent = `${e.target.value}px`;
         });
 
-        document.getElementById('generateBtn').addEventListener('click', generateQR);
+        $('generateBtn').addEventListener('click', generateQR);
 
-        function getQRData() {
-            switch (currentDataType) {
-                case 'text':
-                    return document.getElementById('qrText').value;
-                case 'url':
-                    return document.getElementById('qrUrl').value;
-                case 'contact':
-                    const name = document.getElementById('contactName').value;
-                    const phone = document.getElementById('contactPhone').value;
-                    const email = document.getElementById('contactEmail').value;
-                    const org = document.getElementById('contactOrg').value;
-                    return `BEGIN:VCARD\nVERSION:3.0\nN:${name}\nFN:${name}\nTEL:${phone}\nEMAIL:${email}\nORG:${org}\nEND:VCARD`;
-                case 'wifi':
-                    const ssid = document.getElementById('wifiSsid').value;
-                    const password = document.getElementById('wifiPassword').value;
-                    const type = document.getElementById('wifiType').value;
-                    return `WIFI:T:${type};S:${ssid};P:${password};;`;
-                case 'email':
-                    const to = document.getElementById('emailTo').value;
-                    const subject = encodeURIComponent(document.getElementById('emailSubject').value);
-                    const body = encodeURIComponent(document.getElementById('emailBody').value);
-                    return `mailto:${to}?subject=${subject}&body=${body}`;
-                default:
-                    return '';
+        // Enter in a single-line input generates (textareas keep newlines; IME composition is ignored)
+        $('generatorSettings').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT'
+                && e.target.type !== 'color' && e.target.type !== 'range') {
+                e.preventDefault();
+                generateQR();
             }
+        });
+
+        function readFields() {
+            const val = (id) => $(id).value;
+            return {
+                text: val('qrText'),
+                url: val('qrUrl'),
+                name: val('contactName'),
+                phone: val('contactPhone'),
+                email: val('contactEmail'),
+                org: val('contactOrg'),
+                ssid: val('wifiSsid'),
+                password: val('wifiPassword'),
+                wifiType: val('wifiType'),
+                to: val('emailTo'),
+                subject: val('emailSubject'),
+                body: val('emailBody')
+            };
         }
 
-        let qrCodeInstance = null;
-
         function generateQR() {
-            const data = getQRData();
-            if (!data.trim()) {
-                showToast('', '내용을 입력해주세요');
+            const result = buildQRPayload(currentDataType, readFields());
+            if (result.error) {
+                showToast('error', result.error);
                 return;
             }
+            if (typeof QRCode === 'undefined') {
+                showToast('error', 'QR 생성 라이브러리를 불러오지 못했습니다. 네트워크를 확인 후 새로고침하세요');
+                return;
+            }
+            if (currentDataType === 'url') $('qrUrl').value = result.data;
 
-            generatedQRData = data;
-            const size = parseInt(document.getElementById('qrSize').value);
-            const color = document.getElementById('qrColor').value;
-            const bgColor = document.getElementById('bgColor').value;
+            const size = parseInt($('qrSize').value, 10);
+            const color = $('qrColor').value;
+            const bgColor = $('bgColor').value;
+            const ecLevel = $('qrEcLevel').value;
 
-            const preview = document.getElementById('qrPreview');
-            preview.innerHTML = '';
-
-            // Create container div for QR code
             const qrContainer = document.createElement('div');
             qrContainer.id = 'qrContainer';
-            preview.appendChild(qrContainer);
 
             try {
-                // Clear previous instance
-                if (qrCodeInstance) {
-                    qrCodeInstance.clear();
-                }
-
-                // Create new QR code using qrcodejs library
-                qrCodeInstance = new QRCode(qrContainer, {
-                    text: data,
+                const qr = new QRCode(qrContainer, {
+                    text: result.data,
                     width: size,
                     height: size,
                     colorDark: color,
                     colorLight: bgColor,
-                    correctLevel: QRCode.CorrectLevel.M
+                    correctLevel: QRCode.CorrectLevel[ecLevel]
                 });
-
-                document.getElementById('downloadPng').disabled = false;
-                document.getElementById('downloadSvg').disabled = false;
-                showToast('', 'QR 코드가 생성되었습니다');
+                const model = qr._oQRCode;
+                const n = model.getModuleCount();
+                const matrix = [];
+                for (let r = 0; r < n; r++) {
+                    const row = [];
+                    for (let c = 0; c < n; c++) row.push(model.isDark(r, c));
+                    matrix.push(row);
+                }
+                generatedQR = { matrix, size, color, bgColor };
             } catch (error) {
-                showToast('', '생성 중 오류가 발생했습니다');
                 console.error(error);
-            }
-        }
-
-        // Download PNG
-        document.getElementById('downloadPng').addEventListener('click', () => {
-            const container = document.getElementById('qrContainer');
-            if (!container) return;
-
-            // qrcodejs creates both canvas and img, prefer canvas
-            const canvas = container.querySelector('canvas');
-            const img = container.querySelector('img');
-
-            if (canvas) {
-                const link = document.createElement('a');
-                link.download = 'qrcode.png';
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-                showToast('', 'PNG 파일이 다운로드되었습니다');
-            } else if (img) {
-                const link = document.createElement('a');
-                link.download = 'qrcode.png';
-                link.href = img.src;
-                link.click();
-                showToast('', 'PNG 파일이 다운로드되었습니다');
-            }
-        });
-
-        // Download SVG
-        document.getElementById('downloadSvg').addEventListener('click', () => {
-            if (!generatedQRData) return;
-
-            const container = document.getElementById('qrContainer');
-            if (!container) return;
-
-            const canvas = container.querySelector('canvas');
-            if (!canvas) {
-                showToast('', 'QR 코드를 먼저 생성해주세요');
+                resetPreview();
+                showToast('error', /too long|overflow/i.test(String(error && error.message || error))
+                    ? '내용이 너무 깁니다. 길이를 줄이거나 오류 복원 수준을 낮춰주세요'
+                    : '생성 중 오류가 발생했습니다');
                 return;
             }
 
-            const size = parseInt(document.getElementById('qrSize').value);
-            const color = document.getElementById('qrColor').value;
-            const bgColor = document.getElementById('bgColor').value;
+            previewEl.innerHTML = '';
+            previewEl.appendChild(qrContainer);
+            $('downloadPng').disabled = false;
+            $('downloadSvg').disabled = false;
+            showToast('success', 'QR 코드가 생성되었습니다');
+        }
 
-            // Convert canvas to SVG manually
-            const ctx = canvas.getContext('2d');
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const moduleCount = Math.sqrt(imageData.data.length / 4);
-
-            // Create SVG from canvas data
-            let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${canvas.width} ${canvas.height}">`;
-            svg += `<rect width="100%" height="100%" fill="${bgColor}"/>`;
-
-            // Sample the canvas and create rectangles for dark modules
-            const moduleSize = canvas.width / Math.round(canvas.width / 10); // approximate module size
-            for (let y = 0; y < canvas.height; y += moduleSize) {
-                for (let x = 0; x < canvas.width; x += moduleSize) {
-                    const idx = (Math.floor(y) * canvas.width + Math.floor(x)) * 4;
-                    // Check if pixel is dark
-                    if (imageData.data[idx] < 128) {
-                        svg += `<rect x="${x}" y="${y}" width="${moduleSize}" height="${moduleSize}" fill="${color}"/>`;
-                    }
-                }
+        // Download PNG (the canvas rendered at generation time)
+        $('downloadPng').addEventListener('click', () => {
+            const canvas = document.querySelector('#qrContainer canvas');
+            if (!generatedQR || !canvas) {
+                showToast('error', 'QR 코드를 먼저 생성해주세요');
+                return;
             }
-            svg += '</svg>';
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    showToast('error', 'PNG를 만들지 못했습니다');
+                    return;
+                }
+                downloadBlob(blob, 'qrcode.png');
+                showToast('success', 'PNG 다운로드를 시작했습니다');
+            }, 'image/png');
+        });
 
-            const blob = new Blob([svg], { type: 'image/svg+xml' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.download = 'qrcode.svg';
-            link.href = url;
-            link.click();
-            URL.revokeObjectURL(url);
-            showToast('', 'SVG 파일이 다운로드되었습니다');
+        // Download SVG (built from the QR module matrix captured at generation time)
+        $('downloadSvg').addEventListener('click', () => {
+            if (!generatedQR) {
+                showToast('error', 'QR 코드를 먼저 생성해주세요');
+                return;
+            }
+            try {
+                const svg = buildSvg(generatedQR.matrix, generatedQR);
+                downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'qrcode.svg');
+                showToast('success', 'SVG 다운로드를 시작했습니다');
+            } catch (error) {
+                console.error(error);
+                showToast('error', 'SVG를 만들지 못했습니다');
+            }
         });
 
         // ============================================
         // QR Code Scanning
         // ============================================
-        const startScanBtn = document.getElementById('startScan');
-        const stopScanBtn = document.getElementById('stopScan');
+        const startScanBtn = $('startScan');
+        const stopScanBtn = $('stopScan');
 
         startScanBtn.addEventListener('click', startScanning);
         stopScanBtn.addEventListener('click', stopScanning);
 
+        function updateScanButtons() {
+            startScanBtn.disabled = scanState !== 'idle';
+            stopScanBtn.disabled = scanState !== 'starting' && scanState !== 'scanning';
+        }
+
         async function startScanning() {
+            if (scanState !== 'idle') return;
+            if (typeof Html5Qrcode === 'undefined') {
+                showToast('error', '스캐너 라이브러리를 불러오지 못했습니다. 네트워크를 확인 후 새로고침하세요');
+                return;
+            }
+            scanState = 'starting';
+            stopRequested = false;
+            scanHandled = false;
+            updateScanButtons();
+
+            const scanner = new Html5Qrcode('reader');
+            html5QrCode = scanner;
             try {
-                html5QrCode = new Html5Qrcode("reader");
-
-                await html5QrCode.start(
-                    { facingMode: "environment" },
-                    {
-                        fps: 10,
-                        qrbox: { width: 250, height: 250 }
-                    },
+                await scanner.start(
+                    { facingMode: 'environment' },
+                    { fps: 10, qrbox: { width: 250, height: 250 } },
                     onScanSuccess,
-                    onScanFailure
+                    () => {} // no QR in this frame; keep scanning
                 );
-
-                isScanning = true;
-                startScanBtn.disabled = true;
-                stopScanBtn.disabled = false;
-                showToast('', '카메라가 활성화되었습니다');
             } catch (error) {
                 console.error(error);
-                showToast('', '카메라 접근 권한이 필요합니다');
+                try { scanner.clear(); } catch (e) { /* nothing rendered */ }
+                html5QrCode = null;
+                scanState = 'idle';
+                updateScanButtons();
+                if (!stopRequested) showToast('error', describeCameraError(error));
+                return;
+            }
+
+            scanState = 'scanning';
+            updateScanButtons();
+            if (stopRequested) {
+                await stopScanning();
+            } else if (!scanHandled) {
+                showToast('success', '카메라가 활성화되었습니다');
             }
         }
 
         async function stopScanning() {
-            if (html5QrCode && isScanning) {
-                await html5QrCode.stop();
-                html5QrCode = null;
-                isScanning = false;
-                startScanBtn.disabled = false;
-                stopScanBtn.disabled = true;
+            if (scanState === 'starting') {
+                stopRequested = true; // startScanning() stops once start() settles
+                return;
             }
+            if (scanState !== 'scanning') return;
+
+            scanState = 'stopping';
+            updateScanButtons();
+            const scanner = html5QrCode;
+            try {
+                await scanner.stop();
+            } catch (error) {
+                console.error(error);
+                showToast('error', '카메라를 끄는 중 오류가 발생했습니다. 페이지를 새로고침하세요');
+            }
+            try { scanner.clear(); } catch (e) { /* already cleared */ }
+            html5QrCode = null;
+            scanState = 'idle';
+            updateScanButtons();
         }
 
-        function onScanSuccess(decodedText, decodedResult) {
-            // Vibrate if available
-            if (navigator.vibrate) {
-                navigator.vibrate(200);
-            }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') stopScanning();
+        });
+        window.addEventListener('pagehide', () => stopScanning());
+
+        function onScanSuccess(decodedText) {
+            // The library keeps reporting the same code every frame; handle only the first one.
+            if (scanHandled || (scanState !== 'starting' && scanState !== 'scanning')) return;
+            scanHandled = true;
+            stopScanning();
+
+            if (navigator.vibrate) navigator.vibrate(200);
 
             displayScanResult(decodedText);
-            showToast('', 'QR 코드를 스캔했습니다');
-        }
-
-        function onScanFailure(error) {
-            // Silent failure - just keep scanning
+            scanHistory = addToHistory(scanHistory, {
+                id: Date.now(),
+                content: decodedText,
+                type: detectContentType(decodedText),
+                timestamp: new Date().toISOString()
+            });
+            const saved = saveHistory();
+            renderHistory();
+            if (saved) showToast('success', 'QR 코드를 스캔해 히스토리에 저장했습니다');
         }
 
         function displayScanResult(text) {
-            const resultDiv = document.getElementById('scanResult');
-            const resultContent = document.getElementById('resultContent');
-            const resultType = document.getElementById('resultType');
-            const openUrlBtn = document.getElementById('openUrl');
-            const urlSafety = document.getElementById('urlSafety');
+            const openUrlBtn = $('openUrl');
+            const urlSafety = $('urlSafety');
 
-            resultContent.textContent = text;
-            resultDiv.classList.add('visible');
+            $('resultContent').textContent = text;
+            $('scanResult').classList.add('visible');
 
-            // Detect type and show appropriate UI
             const type = detectContentType(text);
-            resultType.innerHTML = getTypeIcon(type);
+            $('resultType').innerHTML = getTypeIcon(type);
 
             if (type === 'url') {
-                openUrlBtn.style.display = 'inline-flex';
-                openUrlBtn.onclick = () => window.open(text, '_blank');
-
-                // URL Safety Check
                 const safety = checkUrlSafety(text);
                 displayUrlSafety(safety);
+                openUrlBtn.style.display = 'inline-flex';
+                openUrlBtn.onclick = () => {
+                    if (safety.level === 'danger'
+                        && !confirm(`위험 가능성이 있는 URL입니다.\n${safety.details.join('\n')}\n\n그래도 여시겠습니까?`)) {
+                        return;
+                    }
+                    window.open(text, '_blank', 'noopener,noreferrer');
+                };
             } else {
                 openUrlBtn.style.display = 'none';
+                openUrlBtn.onclick = null;
                 urlSafety.classList.remove('visible');
             }
-        }
-
-        function detectContentType(text) {
-            if (text.startsWith('http://') || text.startsWith('https://')) return 'url';
-            if (text.startsWith('BEGIN:VCARD')) return 'contact';
-            if (text.startsWith('WIFI:')) return 'wifi';
-            if (text.startsWith('mailto:')) return 'email';
-            if (text.startsWith('tel:')) return 'phone';
-            return 'text';
         }
 
         function getTypeIcon(type) {
@@ -1669,191 +1452,76 @@
             return icons[type] || icons.text;
         }
 
-        // ============================================
-        // URL Safety Check
-        // ============================================
-        function checkUrlSafety(url) {
-            const result = {
-                level: 'safe',
-                title: '안전한 URL',
-                details: []
-            };
-
-            try {
-                const urlObj = new URL(url);
-
-                // Check protocol
-                if (urlObj.protocol === 'http:') {
-                    result.level = 'warning';
-                    result.title = '주의 필요';
-                    result.details.push(' HTTPS가 아닌 HTTP 프로토콜 사용');
-                }
-
-                // Check for suspicious patterns
-                const suspiciousPatterns = [
-                    { pattern: /bit\.ly|tinyurl|t\.co|goo\.gl/i, message: '단축 URL 사용' },
-                    { pattern: /\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/, message: 'IP 주소 직접 사용' },
-                    { pattern: /login|signin|account|password|bank/i, message: '민감한 키워드 포함' },
-                    { pattern: /@/, message: '@ 문자 포함 (피싱 의심)' }
-                ];
-
-                suspiciousPatterns.forEach(({ pattern, message }) => {
-                    if (pattern.test(url)) {
-                        if (result.level === 'safe') result.level = 'warning';
-                        result.details.push(` ${message}`);
-                    }
-                });
-
-                // Check URL length
-                if (url.length > 200) {
-                    result.details.push(' 매우 긴 URL');
-                    if (result.level === 'safe') result.level = 'warning';
-                }
-
-                // Check for known dangerous TLDs
-                const dangerousTlds = ['.tk', '.ml', '.ga', '.cf', '.gq'];
-                if (dangerousTlds.some(tld => urlObj.hostname.endsWith(tld))) {
-                    result.level = 'danger';
-                    result.title = '위험 가능성';
-                    result.details.push(' 스팸에 자주 사용되는 도메인');
-                }
-
-                // If no issues found
-                if (result.details.length === 0) {
-                    result.details.push(' HTTPS 프로토콜 사용');
-                    result.details.push(' 의심스러운 패턴 없음');
-                }
-
-            } catch (e) {
-                result.level = 'danger';
-                result.title = '잘못된 URL';
-                result.details.push(' URL 형식이 올바르지 않음');
-            }
-
-            return result;
-        }
-
         function displayUrlSafety(safety) {
-            const urlSafety = document.getElementById('urlSafety');
-            const safetyIcon = document.getElementById('safetyIcon');
-            const safetyTitle = document.getElementById('safetyTitle');
-            const safetyDetails = document.getElementById('safetyDetails');
-
-            urlSafety.className = 'url-safety visible ' + safety.level;
-
-            const icons = { safe: '', warning: '', danger: '' };
-            safetyIcon.textContent = icons[safety.level];
-            safetyTitle.textContent = safety.title;
-            safetyDetails.innerHTML = safety.details.join('<br>');
+            $('urlSafety').className = 'url-safety visible ' + safety.level;
+            $('safetyTitle').textContent = safety.title;
+            $('safetyDetails').innerHTML = safety.details.map(d => ' ' + escapeHtml(d)).join('<br>');
         }
 
         // ============================================
         // History Management
         // ============================================
-        document.getElementById('copyResult').addEventListener('click', () => {
-            const content = document.getElementById('resultContent').textContent;
-            navigator.clipboard.writeText(content).then(() => {
-                showToast('', '클립보드에 복사되었습니다');
-            });
+        $('copyResult').addEventListener('click', () => {
+            copyText($('resultContent').textContent);
         });
 
-        document.getElementById('saveToHistory').addEventListener('click', () => {
-            const content = document.getElementById('resultContent').textContent;
-            const type = detectContentType(content);
-
-            const item = {
-                id: Date.now(),
-                content,
-                type,
-                timestamp: new Date().toISOString()
-            };
-
-            scanHistory.unshift(item);
-            if (scanHistory.length > 50) scanHistory.pop(); // Limit to 50 items
-
-            localStorage.setItem('qr-scan-history', JSON.stringify(scanHistory));
-            renderHistory();
-            showToast('', '히스토리에 저장되었습니다');
-        });
-
-        document.getElementById('clearHistory').addEventListener('click', () => {
+        $('clearHistory').addEventListener('click', () => {
             if (confirm('모든 스캔 기록을 삭제하시겠습니까?')) {
                 scanHistory = [];
-                localStorage.setItem('qr-scan-history', JSON.stringify(scanHistory));
+                const saved = saveHistory();
                 renderHistory();
-                showToast('', '히스토리가 초기화되었습니다');
+                if (saved) showToast('success', '히스토리가 초기화되었습니다');
             }
         });
 
-        document.getElementById('exportCsv').addEventListener('click', () => {
+        $('exportCsv').addEventListener('click', () => {
             if (scanHistory.length === 0) {
-                showToast('', '내보낼 기록이 없습니다');
+                showToast('error', '내보낼 기록이 없습니다');
                 return;
             }
-
-            let csv = 'Type,Content,Timestamp\n';
-            scanHistory.forEach(item => {
-                const content = item.content.replace(/"/g, '""').replace(/\n/g, ' ');
-                csv += `"${item.type}","${content}","${item.timestamp}"\n`;
-            });
-
-            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.download = `qr-scan-history-${new Date().toISOString().slice(0,10)}.csv`;
-            link.href = url;
-            link.click();
-            URL.revokeObjectURL(url);
-            showToast('', 'CSV 파일이 다운로드되었습니다');
+            const blob = new Blob(['﻿' + buildCsv(scanHistory)], { type: 'text/csv;charset=utf-8' });
+            downloadBlob(blob, `qr-scan-history-${new Date().toISOString().slice(0, 10)}.csv`);
+            showToast('success', 'CSV 다운로드를 시작했습니다');
         });
 
         function renderHistory() {
-            const historyList = document.getElementById('historyList');
+            const historyList = $('historyList');
 
             if (scanHistory.length === 0) {
                 historyList.innerHTML = '<div class="empty-history"><p>스캔 기록이 없습니다</p></div>';
                 return;
             }
 
-            const typeIcons = {
-                url: '',
-                contact: '',
-                wifi: '',
-                email: '',
-                phone: '',
-                text: ''
-            };
-
             historyList.innerHTML = scanHistory.map(item => `
-                <div class="history-item" data-id="${item.id}">
-                    <div class="history-item-type">${typeIcons[item.type] || ''}</div>
+                <div class="history-item" data-id="${escapeHtml(String(item.id))}">
+                    <div class="history-item-type"></div>
                     <div class="history-item-content">
                         <div class="history-item-text">${escapeHtml(item.content)}</div>
                         <div class="history-item-time">${formatDate(item.timestamp)}</div>
                     </div>
                     <div class="history-item-actions">
-                        <button onclick="copyHistoryItem('${item.id}')" title="복사">복사</button>
-                        <button onclick="deleteHistoryItem('${item.id}')" title="삭제">삭제</button>
+                        <button data-action="copy" title="복사">복사</button>
+                        <button data-action="delete" title="삭제">삭제</button>
                     </div>
                 </div>
             `).join('');
         }
 
-        function copyHistoryItem(id) {
-            const item = scanHistory.find(h => h.id === parseInt(id));
-            if (item) {
-                navigator.clipboard.writeText(item.content).then(() => {
-                    showToast('', '클립보드에 복사되었습니다');
-                });
+        $('historyList').addEventListener('click', (e) => {
+            const button = e.target.closest('button[data-action]');
+            if (!button) return;
+            const id = button.closest('.history-item').dataset.id;
+            const item = scanHistory.find(h => String(h.id) === id);
+            if (!item) return;
+            if (button.dataset.action === 'copy') {
+                copyText(item.content);
+            } else {
+                scanHistory = scanHistory.filter(h => h !== item);
+                const saved = saveHistory();
+                renderHistory();
+                if (saved) showToast('success', '삭제되었습니다');
             }
-        }
-
-        function deleteHistoryItem(id) {
-            scanHistory = scanHistory.filter(h => h.id !== parseInt(id));
-            localStorage.setItem('qr-scan-history', JSON.stringify(scanHistory));
-            renderHistory();
-            showToast('', '삭제되었습니다');
-        }
+        });
 
         function escapeHtml(text) {
             const div = document.createElement('div');
@@ -1863,6 +1531,7 @@
 
         function formatDate(isoString) {
             const date = new Date(isoString);
+            if (isNaN(date)) return '';
             return date.toLocaleString('ko-KR', {
                 year: 'numeric',
                 month: 'short',
@@ -1870,17 +1539,6 @@
                 hour: '2-digit',
                 minute: '2-digit'
             });
-        }
-
-        // ============================================
-        // Toast
-        // ============================================
-        function showToast(icon, message) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toastIcon').textContent = icon;
-            document.getElementById('toastMessage').textContent = message;
-            toast.classList.add('show');
-            setTimeout(() => toast.classList.remove('show'), 3000);
         }
 
         // ============================================
